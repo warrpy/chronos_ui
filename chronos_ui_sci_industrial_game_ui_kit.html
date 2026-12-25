@@ -1,0 +1,2681 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHRONOS // UI v4.4 — Sci-Industrial Game UI Kit</title>
+
+    <!-- Google Fonts: Industrial Display, Legible Sans, Tabular Monospace -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Tone.js for Procedural UI Audio (Zero External Sound Assets) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+
+    <!-- Tailwind Design Tokens: Obsidian Surfaces, Steel Neutrals, Safety Orange CTA & Strict Semantic Colors -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        obsidian: {
+                            950: '#050607',
+                            900: '#090b0e',
+                            850: '#0e1116',
+                            800: '#13171e',
+                            750: '#191e27'
+                        },
+                        steel: {
+                            100: '#e8edf2',
+                            200: '#cdd5df',
+                            300: '#a7b2c0',
+                            400: '#788496',
+                            500: '#586374',
+                            600: '#3c4554',
+                            700: '#232a35',
+                            800: '#181d25'
+                        },
+                        cta: {
+                            DEFAULT: '#ff5e00',
+                            hover: '#ff7726',
+                            dim: 'rgba(255, 94, 0, 0.14)'
+                        },
+                        sem: {
+                            green: '#00e676',
+                            red: '#ff2a3c',
+                            yellow: '#ffd600',
+                            cyan: '#00e5ff'
+                        }
+                    },
+                    fontFamily: {
+                        display: ['"Chakra Petch"', 'Inter', 'sans-serif'],
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Strict 90-degree rectangular geometry across the entire kit */
+        *, *::before, *::after {
+            border-radius: 0 !important;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            background-color: #050607;
+            color: #e8edf2;
+            font-family: 'Inter', system-ui, sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Tabular numbers for live HUD telemetry and tables */
+        .tnum {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Subtle industrial grid backdrop */
+        .bg-grid-obsidian {
+            background-color: #050607;
+            background-image:
+                linear-gradient(to right, rgba(35, 42, 53, 0.24) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(35, 42, 53, 0.24) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* Optional CRT scanlines overlay */
+        .crt-overlay {
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 2px,
+                rgba(0, 0, 0, 0.26) 3px,
+                rgba(0, 0, 0, 0.26) 4px
+            );
+        }
+
+        /* Tactical L-Bracket corner ticks */
+        .bracket-frame {
+            position: relative;
+        }
+        .bracket-frame::before,
+        .bracket-frame::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            pointer-events: none;
+        }
+        .bracket-frame::before {
+            top: -1px;
+            left: -1px;
+            border-top: 2px solid #586374;
+            border-left: 2px solid #586374;
+        }
+        .bracket-frame::after {
+            bottom: -1px;
+            right: -1px;
+            border-bottom: 2px solid #586374;
+            border-right: 2px solid #586374;
+        }
+
+        /* Custom rectangular range slider with dynamic percentage fill */
+        :root {
+            --slider-fill: #ff5e00;
+            --slider-track: #232a35;
+        }
+        input[type="range"].tactical-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            margin: 7px 0;
+            background: linear-gradient(
+                to right,
+                var(--slider-fill) 0%,
+                var(--slider-fill) var(--fill, 0%),
+                var(--slider-track) var(--fill, 0%),
+                var(--slider-track) 100%
+            );
+            outline: none;
+            cursor: pointer;
+        }
+        input[type="range"].tactical-slider::-webkit-slider-runnable-track {
+            height: 4px;
+            background: transparent;
+        }
+        input[type="range"].tactical-slider::-moz-range-track {
+            height: 4px;
+            background: var(--slider-track);
+        }
+        input[type="range"].tactical-slider::-moz-range-progress {
+            height: 4px;
+            background: var(--slider-fill);
+        }
+        input[type="range"].tactical-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 10px;
+            height: 18px;
+            margin-top: -7px;
+            background: var(--slider-fill);
+            border: 1px solid var(--slider-fill);
+            border-radius: 0;
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.15s ease;
+        }
+        input[type="range"].tactical-slider::-webkit-slider-thumb:hover {
+            background: #ff7726;
+            transform: scaleY(1.08);
+        }
+        input[type="range"].tactical-slider::-moz-range-thumb {
+            width: 10px;
+            height: 18px;
+            background: var(--slider-fill);
+            border: 1px solid var(--slider-fill);
+            border-radius: 0;
+            cursor: pointer;
+        }
+
+        /* Primary CTA hover sheen */
+        .btn-sheen {
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-sheen::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            width: 45%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+            transform: translateX(-160%);
+            transition: transform 0.45s ease;
+            pointer-events: none;
+        }
+        .btn-sheen:hover::after {
+            transform: translateX(280%);
+        }
+
+        /* Beacon & critical indicator animations */
+        @keyframes beaconPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+        .anim-beacon {
+            animation: beaconPulse 1.8s ease-in-out infinite;
+        }
+
+        @keyframes criticalBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .anim-critical {
+            animation: criticalBlink 0.7s steps(2, start) infinite;
+        }
+
+        /* Toast entry/exit transitions */
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .toast-enter {
+            animation: toastSlideIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Radio comms waveform animation */
+        @keyframes waveBounce {
+            0%, 100% { height: 22%; }
+            50% { height: 95%; }
+        }
+        .wave-active span {
+            animation: waveBounce 0.9s ease-in-out infinite;
+        }
+        .wave-active span:nth-child(2) { animation-delay: 0.12s; }
+        .wave-active span:nth-child(3) { animation-delay: 0.24s; }
+        .wave-active span:nth-child(4) { animation-delay: 0.36s; }
+        .wave-active span:nth-child(5) { animation-delay: 0.18s; }
+        .wave-active span:nth-child(6) { animation-delay: 0.08s; }
+        .wave-active span:nth-child(7) { animation-delay: 0.42s; }
+        .wave-active span:nth-child(8) { animation-delay: 0.28s; }
+
+        /* Indeterminate rectangular scan progress bar */
+        @keyframes scanSweep {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(300%); }
+        }
+        .anim-scan-sweep {
+            animation: scanSweep 1.6s linear infinite;
+        }
+
+        /* Hide scrollbars cleanly on nav ribbon */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* =================================================================
+           DARK MATTER — Brutal dark void, minimal colors & minimal spam
+           ================================================================= */
+        html.theme-dark-matter {
+            --slider-fill: #e6e6e6;
+            --slider-track: #1f1f1f;
+        }
+        html.theme-dark-matter,
+        html.theme-dark-matter body,
+        html.theme-dark-matter .bg-grid-obsidian {
+            background-color: #000000 !important;
+            background-image: none !important;
+            color: #ededed;
+        }
+        html.theme-dark-matter header,
+        html.theme-dark-matter #toast-container > div {
+            backdrop-filter: none !important;
+            box-shadow: none !important;
+        }
+        html.theme-dark-matter .bg-black\/80,
+        html.theme-dark-matter .bg-black\/85 {
+            background-color: rgba(0, 0, 0, 0.94) !important;
+            backdrop-filter: none !important;
+        }
+
+        /* Void surfaces */
+        html.theme-dark-matter .bg-obsidian-950,
+        html.theme-dark-matter .bg-obsidian-950\/95,
+        html.theme-dark-matter .bg-obsidian-950\/60 { background-color: #000000 !important; }
+        html.theme-dark-matter .bg-obsidian-900,
+        html.theme-dark-matter .bg-obsidian-900\/95 { background-color: #060606 !important; }
+        html.theme-dark-matter .bg-obsidian-850,
+        html.theme-dark-matter .bg-obsidian-850\/95 { background-color: #080808 !important; }
+        html.theme-dark-matter .bg-obsidian-800 { background-color: #111111 !important; }
+        html.theme-dark-matter .bg-obsidian-750,
+        html.theme-dark-matter .hover\:bg-obsidian-800:hover,
+        html.theme-dark-matter .hover\:bg-obsidian-750:hover { background-color: #141414 !important; }
+        html.theme-dark-matter .from-obsidian-950 { --tw-gradient-from: #000000 !important; }
+
+        /* Brutal hairline borders */
+        html.theme-dark-matter .border-steel-700,
+        html.theme-dark-matter .border-steel-700\/70,
+        html.theme-dark-matter .border-steel-700\/80,
+        html.theme-dark-matter .border-steel-700\/60,
+        html.theme-dark-matter .divide-steel-700\/60 > :not([hidden]) ~ :not([hidden]) { border-color: #1f1f1f !important; }
+        html.theme-dark-matter .border-t-steel-700 { border-top-color: #1f1f1f !important; }
+        html.theme-dark-matter .border-b-steel-700 { border-bottom-color: #1f1f1f !important; }
+        html.theme-dark-matter .border-steel-600 { border-color: #2f2f2f !important; }
+        html.theme-dark-matter .border-steel-500,
+        html.theme-dark-matter .hover\:border-steel-500:hover { border-color: #454545 !important; }
+        html.theme-dark-matter .border-steel-400,
+        html.theme-dark-matter .hover\:border-steel-400:hover { border-color: #686868 !important; }
+
+        /* Neutral typography & fills */
+        html.theme-dark-matter .text-steel-100 { color: #ededed !important; }
+        html.theme-dark-matter .text-steel-200 { color: #c9c9c9 !important; }
+        html.theme-dark-matter .text-steel-300 { color: #a3a3a3 !important; }
+        html.theme-dark-matter .text-steel-400 { color: #737373 !important; }
+        html.theme-dark-matter .text-steel-500 { color: #4e4e4e !important; }
+        html.theme-dark-matter .text-steel-600 { color: #333333 !important; }
+        html.theme-dark-matter .text-steel-700 { color: #262626 !important; }
+        html.theme-dark-matter .text-obsidian-950 { color: #000000 !important; }
+        html.theme-dark-matter .bg-steel-200 { background-color: #d4d4d4 !important; }
+        html.theme-dark-matter .bg-steel-400 { background-color: #6e6e6e !important; }
+        html.theme-dark-matter .bg-steel-500 { background-color: #404040 !important; }
+        html.theme-dark-matter .bg-steel-600 { background-color: #2a2a2a !important; }
+        html.theme-dark-matter .group:hover .group-hover\:bg-steel-400 { background-color: #525252 !important; }
+
+        /* Stark monochrome CTA & form controls */
+        html.theme-dark-matter .bg-cta { background-color: #e6e6e6 !important; }
+        html.theme-dark-matter .hover\:bg-cta-hover:hover { background-color: #ffffff !important; }
+        html.theme-dark-matter .text-cta { color: #ededed !important; }
+        html.theme-dark-matter .border-cta,
+        html.theme-dark-matter .hover\:border-cta:hover,
+        html.theme-dark-matter .focus\:border-cta:focus { border-color: #e6e6e6 !important; }
+        html.theme-dark-matter .border-l-cta { border-left-color: #e6e6e6 !important; }
+        html.theme-dark-matter .border-b-cta { border-bottom-color: #e6e6e6 !important; }
+        html.theme-dark-matter .peer:checked ~ span { border-color: #e6e6e6 !important; }
+        html.theme-dark-matter .peer:checked ~ span > span { background-color: #e6e6e6 !important; }
+        html.theme-dark-matter input[type="checkbox"] { accent-color: #e6e6e6; }
+        html.theme-dark-matter select option { background-color: #060606; color: #ededed; }
+        html.theme-dark-matter input[type="range"].tactical-slider::-webkit-slider-thumb:hover {
+            background: #ffffff;
+            border-color: #ffffff;
+        }
+
+        /* Minimal semantic palette: monochrome ash/bone + muted crimson for critical only */
+        html.theme-dark-matter .bg-sem-green { background-color: #9a9a9a !important; }
+        html.theme-dark-matter .text-sem-green { color: #9a9a9a !important; }
+        html.theme-dark-matter .border-l-sem-green { border-left-color: #6b6b6b !important; }
+        html.theme-dark-matter .border-t-sem-green { border-top-color: #6b6b6b !important; }
+
+        html.theme-dark-matter .bg-sem-cyan,
+        html.theme-dark-matter .bg-sem-cyan\/80 { background-color: #808080 !important; }
+        html.theme-dark-matter .border-l-sem-cyan { border-left-color: #5c5c5c !important; }
+        html.theme-dark-matter .border-t-sem-cyan { border-top-color: #5c5c5c !important; }
+
+        html.theme-dark-matter .bg-sem-yellow { background-color: #c2c2c2 !important; }
+        html.theme-dark-matter .border-l-sem-yellow { border-left-color: #969696 !important; }
+        html.theme-dark-matter .border-t-sem-yellow { border-top-color: #969696 !important; }
+
+        html.theme-dark-matter .bg-sem-red { background-color: #c42b37 !important; }
+        html.theme-dark-matter .bg-sem-red\/25 { background-color: rgba(196, 43, 55, 0.2) !important; }
+        html.theme-dark-matter .border-l-sem-red { border-left-color: #c42b37 !important; }
+
+        /* Inline SVG strokes */
+        html.theme-dark-matter svg [stroke="#ff5e00"] { stroke: #e6e6e6; }
+        html.theme-dark-matter svg [stroke="#00e5ff"] { stroke: #8c8c8c; }
+
+        /* Strip decorative brackets, sheen & blinking noise */
+        html.theme-dark-matter .bracket-frame::before,
+        html.theme-dark-matter .bracket-frame::after,
+        html.theme-dark-matter .btn-sheen::after { display: none !important; }
+        html.theme-dark-matter .anim-beacon,
+        html.theme-dark-matter .anim-critical,
+        html.theme-dark-matter .wave-active span {
+            animation: none !important;
+            opacity: 1 !important;
+        }
+        html.theme-dark-matter #comms-wave span { opacity: 0.45; }
+        html.theme-dark-matter .toast-progress { opacity: 0.35 !important; }
+    </style>
+</head>
+<body class="bg-grid-obsidian text-steel-100 min-h-screen flex flex-col">
+
+    <!-- Optional CRT Scanline Overlay -->
+    <div id="crt-overlay" class="crt-overlay fixed inset-0 pointer-events-none z-[9000] hidden opacity-70" aria-hidden="true"></div>
+
+    <!-- Floating Left-Edge Notification Toast Stack -->
+    <div id="toast-container" class="fixed top-20 right-4 z-[8500] w-[calc(100vw-2rem)] max-w-xs sm:max-w-sm flex flex-col gap-2.5 pointer-events-none" aria-live="polite"></div>
+
+    <!-- =====================================================================
+         STICKY TACTICAL HEADER & CATEGORY FILTER RIBBON
+         ===================================================================== -->
+    <header class="sticky top-0 z-[5000] bg-obsidian-950/95 backdrop-blur-md border-b border-steel-700">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <!-- Brand / Kit Identification -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 bg-cta text-obsidian-950 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                        <path d="M4 4h6v6H4zM14 4h6v4M14 14h6v6h-6zM4 14h4v6H4z"/>
+                        <path d="M10 10l4 4"/>
+                    </svg>
+                </div>
+                <div class="leading-none truncate">
+                    <div class="flex items-center gap-2">
+                        <span class="font-display font-bold tracking-[0.14em] text-base sm:text-lg text-steel-100 uppercase">CHRONOS<span class="text-cta">//</span>UI</span>
+                        <span class="hidden sm:inline-block font-mono text-[10px] px-1.5 py-0.5 border border-steel-700 text-steel-400">SYS v4.4</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-steel-400 tracking-wider mt-1 uppercase flex items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 text-steel-300">
+                            <span class="w-1.5 h-1.5 bg-sem-green anim-beacon"></span>LINK OK
+                        </span>
+                        <span class="text-steel-600">|</span>
+                        <span id="header-clock" class="tnum">00:00:00.0</span>
+                        <span class="hidden md:inline text-steel-600">|</span>
+                        <span id="header-fps" class="hidden md:inline tnum text-steel-300">60 FPS</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Header Utilities & Primary Orange CTA -->
+            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                <button id="audio-toggle" type="button" onclick="toggleAudio()" class="px-2.5 sm:px-3 py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 text-steel-300 font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5 transition min-h-[36px]" title="Toggle procedural Web Audio SFX">
+                    <span id="audio-pip" class="w-1.5 h-1.5 bg-steel-500"></span>
+                    <span id="audio-label" class="hidden sm:inline">SFX OFF</span>
+                </button>
+                <button id="crt-toggle" type="button" onclick="toggleCRT()" class="px-2.5 sm:px-3 py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 text-steel-300 font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5 transition min-h-[36px]" title="Toggle CRT scanlines">
+                    <span id="crt-pip" class="w-1.5 h-1.5 bg-steel-500"></span>
+                    <span id="crt-label" class="hidden sm:inline">CRT OFF</span>
+                </button>
+                <button id="theme-toggle" type="button" onclick="toggleTheme()" class="px-2.5 sm:px-3 py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 text-steel-200 font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5 transition min-h-[36px]" title="Switch between Industrial and brutal Dark Matter themes">
+                    <span id="theme-pip" class="w-1.5 h-1.5 bg-cta"></span>
+                    <span id="theme-label" class="hidden sm:inline">INDUSTRIAL</span>
+                    <span id="theme-label-sm" class="sm:hidden">IND</span>
+                </button>
+                <button type="button" onclick="openModal('modal-deploy')" class="btn-sheen px-3.5 sm:px-5 py-2 bg-cta hover:bg-cta-hover text-obsidian-950 font-display font-bold text-xs sm:text-sm tracking-[0.12em] uppercase transition active:scale-[0.98] flex items-center gap-1.5 min-h-[36px]">
+                    <span>DEPLOY</span>
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M5 12h14M13 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Secondary Tactical Section Nav / Filter Ribbon -->
+        <div class="border-t border-steel-700/70 bg-obsidian-900/95">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 flex items-center justify-between gap-4 overflow-x-auto no-scrollbar">
+                <nav class="flex items-center gap-1 py-1.5" aria-label="Component Categories">
+                    <button type="button" data-filter="all" class="nav-tab active px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-cta text-steel-100 bg-obsidian-800 transition whitespace-nowrap">
+                        [00] ALL SYSTEMS
+                    </button>
+                    <button type="button" data-filter="tokens" class="nav-tab px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-transparent text-steel-400 hover:text-steel-100 transition whitespace-nowrap">
+                        [01] TOKENS
+                    </button>
+                    <button type="button" data-filter="controls" class="nav-tab px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-transparent text-steel-400 hover:text-steel-100 transition whitespace-nowrap">
+                        [02] CONTROLS
+                    </button>
+                    <button type="button" data-filter="hud" class="nav-tab px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-transparent text-steel-400 hover:text-steel-100 transition whitespace-nowrap">
+                        [03] GAME HUD
+                    </button>
+                    <button type="button" data-filter="inventory" class="nav-tab px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-transparent text-steel-400 hover:text-steel-100 transition whitespace-nowrap">
+                        [04] LOADOUT
+                    </button>
+                    <button type="button" data-filter="telemetry" class="nav-tab px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-transparent text-steel-400 hover:text-steel-100 transition whitespace-nowrap">
+                        [05] CHARTS &amp; BARS
+                    </button>
+                    <button type="button" data-filter="comms" class="nav-tab px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-transparent text-steel-400 hover:text-steel-100 transition whitespace-nowrap">
+                        [06] COMMS &amp; MODALS
+                    </button>
+                    <button type="button" data-filter="units" class="nav-tab px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-transparent text-steel-400 hover:text-steel-100 transition whitespace-nowrap">
+                        [07] UNIT CARDS
+                    </button>
+                </nav>
+                <div class="hidden lg:flex items-center gap-3 font-mono text-[10px] text-steel-500 uppercase tracking-widest shrink-0">
+                    <span>GEOMETRY: RECT-ONLY</span>
+                    <span>//</span>
+                    <span id="nav-style-label">STYLE: INDUSTRIAL</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- =====================================================================
+         MAIN SHOWCASE CANVAS
+         ===================================================================== -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-12">
+
+        <!-- HERO SPECIFICATION BANNER -->
+        <section class="relative bg-obsidian-850 border border-steel-700 border-l-2 border-l-cta bracket-frame overflow-hidden">
+            <div class="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6 relative z-10">
+                <div class="space-y-3 max-w-2xl">
+                    <div class="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-steel-400">
+                        <span class="w-3 h-[2px] bg-cta"></span>
+                        <span>SCI-INDUSTRIAL GAME INTERFACE SPECIFICATION</span>
+                    </div>
+                    <h1 class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl tracking-[0.04em] uppercase leading-[1.05] text-steel-100">
+                        Minimalist Obsidian<br>
+                        <span class="text-steel-400">Strict Rectangular UI</span>
+                    </h1>
+                    <p class="text-steel-300 text-sm sm:text-base leading-relaxed max-w-xl">
+                        Pure 90-degree rectangular geometry with zero clipped corners and restrained color usage. Obsidian steel dominates every container; <span class="text-cta font-medium">safety orange</span> marks primary CTAs and active selection, while semantic colors appear strictly as minimal edge bars or pips.
+                    </p>
+                </div>
+
+                <!-- Micro Spec Summary Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0 w-full lg:w-auto">
+                    <div class="bg-obsidian-900 border border-steel-700 px-3.5 py-2.5">
+                        <div class="font-mono text-[10px] text-steel-500 uppercase tracking-widest">CANVAS</div>
+                        <div class="font-mono text-sm font-semibold text-steel-100 tnum mt-0.5">#050607</div>
+                    </div>
+                    <div class="bg-obsidian-900 border border-steel-700 border-l-2 border-l-cta px-3.5 py-2.5">
+                        <div class="font-mono text-[10px] text-steel-500 uppercase tracking-widest">PRIMARY CTA</div>
+                        <div class="font-mono text-sm font-semibold text-steel-100 tnum mt-0.5">#FF5E00</div>
+                    </div>
+                    <div class="bg-obsidian-900 border border-steel-700 px-3.5 py-2.5">
+                        <div class="font-mono text-[10px] text-steel-500 uppercase tracking-widest">SEMANTIC</div>
+                        <div class="flex items-center gap-1.5 mt-1.5">
+                            <span class="w-3 h-3 bg-sem-green" title="Green: Nominal"></span>
+                            <span class="w-3 h-3 bg-sem-red" title="Red: Critical"></span>
+                            <span class="w-3 h-3 bg-sem-yellow" title="Yellow: Caution"></span>
+                            <span class="w-3 h-3 bg-sem-cyan" title="Cyan: Data/Shield"></span>
+                        </div>
+                    </div>
+                    <div class="bg-obsidian-900 border border-steel-700 px-3.5 py-2.5">
+                        <div class="font-mono text-[10px] text-steel-500 uppercase tracking-widest">ELEMENTS</div>
+                        <div class="font-mono text-sm font-semibold text-steel-100 tnum mt-0.5">56+ LIVE</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             [01] COLOR TOKENS & TYPOGRAPHY
+             ================================================================= -->
+        <section data-section="tokens" class="showcase-section space-y-6">
+            <div class="flex items-end justify-between border-b border-steel-700 pb-3 gap-4">
+                <div>
+                    <div class="font-mono text-[11px] text-steel-400 uppercase tracking-[0.18em]">SECTION 01 // DESIGN TOKENS</div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-wider uppercase mt-0.5">Palette &amp; Typography</h2>
+                </div>
+                <span class="font-mono text-[11px] text-steel-500 hidden sm:inline uppercase">Click swatch to copy hex</span>
+            </div>
+
+            <!-- Strict Color Tokens Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
+                <button type="button" onclick="copyHex('#050607', 'Obsidian Base')" class="group text-left bg-obsidian-850 border border-steel-700 hover:border-steel-500 p-3 transition">
+                    <div class="h-12 w-full bg-obsidian-950 border border-steel-700 flex items-end justify-between p-2">
+                        <span class="font-mono text-[10px] text-steel-500">BASE</span>
+                        <span class="font-mono text-[10px] text-steel-400 opacity-0 group-hover:opacity-100 transition">COPY</span>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between">
+                        <span class="font-display font-semibold text-sm uppercase tracking-wider text-steel-100">Obsidian</span>
+                        <span class="font-mono text-xs text-steel-400 tnum">#050607</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-steel-500 mt-1 uppercase">Main game viewport &amp; void</div>
+                </button>
+
+                <button type="button" onclick="copyHex('#FF5E00', 'Safety Orange CTA')" class="group text-left bg-obsidian-850 border border-steel-700 border-l-2 border-l-cta hover:border-steel-500 p-3 transition">
+                    <div class="h-12 w-full bg-cta flex items-end justify-between p-2">
+                        <span class="font-mono text-[10px] text-obsidian-950 font-bold">ACCENT</span>
+                        <span class="font-mono text-[10px] text-obsidian-950 font-bold opacity-0 group-hover:opacity-100 transition">COPY</span>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between">
+                        <span class="font-display font-semibold text-sm uppercase tracking-wider text-steel-100">Orange CTA</span>
+                        <span class="font-mono text-xs text-steel-400 tnum">#FF5E00</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-steel-500 mt-1 uppercase">Primary actions, focus, active</div>
+                </button>
+
+                <button type="button" onclick="copyHex('#00E676', 'Semantic Green')" class="group text-left bg-obsidian-850 border border-steel-700 hover:border-steel-500 p-3 transition">
+                    <div class="h-12 w-full bg-obsidian-900 border-l-4 border-l-sem-green flex items-end justify-between p-2">
+                        <span class="font-mono text-[10px] text-steel-400">STATUS</span>
+                        <span class="font-mono text-[10px] text-steel-300 opacity-0 group-hover:opacity-100 transition">COPY</span>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between">
+                        <span class="font-display font-semibold text-sm uppercase tracking-wider text-steel-100">Green</span>
+                        <span class="font-mono text-xs text-steel-400 tnum">#00E676</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-steel-500 mt-1 uppercase">Online, ally, nominal, ready</div>
+                </button>
+
+                <button type="button" onclick="copyHex('#FF2A3C', 'Semantic Red')" class="group text-left bg-obsidian-850 border border-steel-700 hover:border-steel-500 p-3 transition">
+                    <div class="h-12 w-full bg-obsidian-900 border-l-4 border-l-sem-red flex items-end justify-between p-2">
+                        <span class="font-mono text-[10px] text-steel-400">ALERT</span>
+                        <span class="font-mono text-[10px] text-steel-300 opacity-0 group-hover:opacity-100 transition">COPY</span>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between">
+                        <span class="font-display font-semibold text-sm uppercase tracking-wider text-steel-100">Red</span>
+                        <span class="font-mono text-xs text-steel-400 tnum">#FF2A3C</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-steel-500 mt-1 uppercase">Critical, hostile, hull breach</div>
+                </button>
+
+                <button type="button" onclick="copyHex('#FFD600', 'Semantic Yellow')" class="group text-left bg-obsidian-850 border border-steel-700 hover:border-steel-500 p-3 transition">
+                    <div class="h-12 w-full bg-obsidian-900 border-l-4 border-l-sem-yellow flex items-end justify-between p-2">
+                        <span class="font-mono text-[10px] text-steel-400">CAUTION</span>
+                        <span class="font-mono text-[10px] text-steel-300 opacity-0 group-hover:opacity-100 transition">COPY</span>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between">
+                        <span class="font-display font-semibold text-sm uppercase tracking-wider text-steel-100">Yellow</span>
+                        <span class="font-mono text-xs text-steel-400 tnum">#FFD600</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-steel-500 mt-1 uppercase">Warning, standby, heat rise</div>
+                </button>
+
+                <button type="button" onclick="copyHex('#00E5FF', 'Semantic Cyan')" class="group text-left bg-obsidian-850 border border-steel-700 hover:border-steel-500 p-3 transition">
+                    <div class="h-12 w-full bg-obsidian-900 border-l-4 border-l-sem-cyan flex items-end justify-between p-2">
+                        <span class="font-mono text-[10px] text-steel-400">DATA</span>
+                        <span class="font-mono text-[10px] text-steel-300 opacity-0 group-hover:opacity-100 transition">COPY</span>
+                    </div>
+                    <div class="mt-2.5 flex items-center justify-between">
+                        <span class="font-display font-semibold text-sm uppercase tracking-wider text-steel-100">Cyan</span>
+                        <span class="font-mono text-xs text-steel-400 tnum">#00E5FF</span>
+                    </div>
+                    <div class="font-mono text-[10px] text-steel-500 mt-1 uppercase">Shield, scan, telemetry link</div>
+                </button>
+            </div>
+
+            <!-- Typography Pairing Strip -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-obsidian-850 border border-steel-700 p-5 bracket-frame">
+                    <div class="font-mono text-[10px] text-steel-500 uppercase tracking-widest mb-2">DISPLAY // CHAKRA PETCH</div>
+                    <div class="font-display font-bold text-2xl sm:text-3xl tracking-wider uppercase text-steel-100">SECTOR 09 READY</div>
+                    <p class="font-mono text-[10px] text-steel-400 mt-2 uppercase">Headers, weapon names, button CTAs, modal titles.</p>
+                </div>
+                <div class="bg-obsidian-850 border border-steel-700 p-5 bracket-frame">
+                    <div class="font-mono text-[10px] text-steel-500 uppercase tracking-widest mb-2">BODY // INTER</div>
+                    <div class="font-sans text-sm text-steel-200 leading-relaxed">Crisp neo-grotesque readability for mission briefings, lore logs, and tooltip copy on dark displays.</div>
+                    <p class="font-mono text-[10px] text-steel-400 mt-2 uppercase">Body prose, descriptions, settings labels.</p>
+                </div>
+                <div class="bg-obsidian-850 border border-steel-700 p-5 bracket-frame">
+                    <div class="font-mono text-[10px] text-steel-500 uppercase tracking-widest mb-2">DATA // JETBRAINS MONO</div>
+                    <div class="font-mono text-xl sm:text-2xl font-bold text-steel-100 tnum tracking-tight">38.49°N // 024.02°E</div>
+                    <p class="font-mono text-[10px] text-steel-400 mt-2 uppercase">Tabular numerals prevent jitter during live counters.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             [02] BUTTONS, CONTROLS & INPUTS
+             ================================================================= -->
+        <section data-section="controls" class="showcase-section space-y-6">
+            <div class="flex items-end justify-between border-b border-steel-700 pb-3 gap-4">
+                <div>
+                    <div class="font-mono text-[11px] text-steel-400 uppercase tracking-[0.18em]">SECTION 02 // INTERACTIVE CONTROLS</div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-wider uppercase mt-0.5">Actions, Inputs &amp; States</h2>
+                </div>
+                <span class="font-mono text-[11px] text-steel-500 hidden sm:inline uppercase">Left-edge semantic markers</span>
+            </div>
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                <!-- Left Column: Buttons & Hold-to-Confirm (7 cols) -->
+                <div class="xl:col-span-7 bg-obsidian-850 border border-steel-700 p-5 sm:p-6 space-y-6 bracket-frame">
+                    <div>
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest mb-3">02.1 // PRIMARY CTA &amp; NEUTRAL ACTIONS</div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button" onclick="triggerActionToast('orange', 'MISSION INITIATED', 'Drop pod sequence armed on rail 02.')" class="btn-sheen px-6 py-3 bg-cta hover:bg-cta-hover text-obsidian-950 font-display font-bold text-sm tracking-[0.14em] uppercase transition active:scale-[0.98] min-h-[44px]">
+                                ENGAGE THRUSTERS
+                            </button>
+                            <button type="button" onclick="playSfx('click'); pushToast('neutral', 'SECONDARY ACK', 'Standby parameters loaded.')" class="px-5 py-3 bg-obsidian-800 hover:bg-obsidian-750 border border-steel-600 hover:border-steel-400 text-steel-100 font-display font-semibold text-sm tracking-[0.12em] uppercase transition min-h-[44px]">
+                                CONFIGURE LOADOUT
+                            </button>
+                            <button type="button" onclick="playSfx('click')" class="px-4 py-3 border border-steel-700 hover:border-steel-400 bg-transparent text-steel-300 hover:text-steel-100 font-mono text-xs tracking-widest uppercase transition min-h-[44px]">
+                                [ SKIP INTRO ]
+                            </button>
+                            <button type="button" disabled class="px-5 py-3 bg-obsidian-900 border border-steel-700/60 text-steel-500 font-display font-semibold text-sm tracking-[0.12em] uppercase cursor-not-allowed min-h-[44px] opacity-65">
+                                LOCKED // LVL 12
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-steel-700/70 pt-5">
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest mb-3">02.2 // RESTRAINED SEMANTIC COMMANDS (EDGE MARKER ONLY)</div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button type="button" onclick="triggerActionToast('green', 'SQUAD READY', 'All four fireteam links nominal.')" class="px-4 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-green text-steel-200 font-mono text-xs font-medium tracking-wider uppercase transition flex items-center gap-2 min-h-[42px]">
+                                CONFIRM READY
+                            </button>
+                            <button type="button" onclick="triggerActionToast('cyan', 'RECON PULSE SENT', 'Active lidar scan covering 240m radius.')" class="px-4 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-cyan text-steel-200 font-mono text-xs font-medium tracking-wider uppercase transition flex items-center gap-2 min-h-[42px]">
+                                PING SCAN
+                            </button>
+                            <button type="button" onclick="triggerActionToast('yellow', 'SAFETY OVERRIDE', 'Thermal limiters temporarily bypassed.')" class="px-4 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-yellow text-steel-200 font-mono text-xs font-medium tracking-wider uppercase transition flex items-center gap-2 min-h-[42px]">
+                                OVERRIDE
+                            </button>
+                            <button type="button" onclick="openModal('modal-abort')" class="px-4 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-red text-steel-200 font-mono text-xs font-medium tracking-wider uppercase transition flex items-center gap-2 min-h-[42px]">
+                                PURGE CORE
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Hold-to-Confirm & Difficulty Presets -->
+                    <div class="border-t border-steel-700/70 pt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                        <div>
+                            <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest mb-2">02.3 // HOLD-TO-CONFIRM ACTION</div>
+                            <button id="hold-btn" type="button" class="relative w-full h-12 bg-obsidian-900 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-red overflow-hidden select-none touch-none text-left px-4 flex items-center justify-between group">
+                                <div id="hold-progress" class="absolute inset-y-0 left-0 bg-sem-red/25 w-0 pointer-events-none"></div>
+                                <span class="relative z-10 font-mono text-xs font-semibold tracking-widest uppercase text-steel-100 flex items-center gap-2">
+                                    <span class="w-1.5 h-1.5 bg-sem-red shrink-0"></span>
+                                    <span id="hold-label">HOLD [1.4s] TO SCUTTLE</span>
+                                </span>
+                                <span id="hold-pct" class="relative z-10 font-mono text-xs text-steel-400 tnum">0%</span>
+                            </button>
+                            <p class="font-mono text-[10px] text-steel-500 mt-1.5 uppercase">Supports mouse press &amp; touch hold. Prevents accidental critical game actions.</p>
+                        </div>
+
+                        <div>
+                            <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest mb-2">02.4 // DIFFICULTY PRESET</div>
+                            <div class="grid grid-cols-3 border border-steel-700 bg-obsidian-950 p-0.5 gap-0.5 h-12">
+                                <button type="button" data-diff="RECON" class="diff-btn font-mono text-[10px] uppercase tracking-wider text-steel-400 hover:text-steel-100 transition">RECON</button>
+                                <button type="button" data-diff="VANGUARD" class="diff-btn font-mono text-[10px] uppercase tracking-wider bg-cta text-obsidian-950 font-bold transition">VANGUARD</button>
+                                <button type="button" data-diff="IRONMAN" class="diff-btn font-mono text-[10px] uppercase tracking-wider text-steel-400 hover:text-steel-100 transition">IRONMAN</button>
+                            </div>
+                            <p class="font-mono text-[10px] text-steel-500 mt-1.5 uppercase">Syncs dynamically with deployment modal readout.</p>
+                        </div>
+                    </div>
+
+                    <!-- Micro Status Badges / Chips -->
+                    <div class="border-t border-steel-700/70 pt-5">
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest mb-3">02.5 // STATUS CHIPS &amp; BUFFS / DEBUFFS</div>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-2.5 py-1 bg-obsidian-900 border border-steel-700 text-steel-400 font-mono text-[10px] tracking-widest uppercase">[IDLE]</span>
+                            <span class="px-2.5 py-1 bg-obsidian-900 border border-steel-700 border-l-2 border-l-cta text-steel-100 font-mono text-[10px] tracking-widest uppercase">ACTIVE OBJECTIVE</span>
+                            <span class="px-2.5 py-1 bg-obsidian-900 border border-steel-700 text-steel-200 font-mono text-[10px] tracking-widest uppercase inline-flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 bg-sem-green"></span>BIO-REGEN +4/S
+                            </span>
+                            <span class="px-2.5 py-1 bg-obsidian-900 border border-steel-700 text-steel-200 font-mono text-[10px] tracking-widest uppercase inline-flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 bg-sem-cyan"></span>OVERCHARGE
+                            </span>
+                            <span class="px-2.5 py-1 bg-obsidian-900 border border-steel-700 text-steel-200 font-mono text-[10px] tracking-widest uppercase inline-flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 bg-sem-yellow"></span>HEAT 82°C
+                            </span>
+                            <span class="px-2.5 py-1 bg-obsidian-900 border border-steel-700 text-steel-100 font-mono text-[10px] tracking-widest uppercase inline-flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 bg-sem-red anim-critical"></span>EMP JAMMED
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Game Settings Sliders, Toggles & Text Inputs (5 cols) -->
+                <div class="xl:col-span-5 bg-obsidian-850 border border-steel-700 p-5 sm:p-6 space-y-5 bracket-frame">
+                    <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">02.6 // TACTICAL FORM &amp; SETTINGS</div>
+
+                    <!-- Sliders -->
+                    <div class="space-y-4">
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between font-mono text-[11px]">
+                                <label for="slider-fov" class="text-steel-300 uppercase">FIELD OF VIEW</label>
+                                <span id="val-fov" class="text-steel-100 tnum">95°</span>
+                            </div>
+                            <input id="slider-fov" type="range" min="70" max="120" value="95" class="tactical-slider" oninput="document.getElementById('val-fov').textContent = this.value + '°'">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between font-mono text-[11px]">
+                                <label for="slider-sens" class="text-steel-300 uppercase">AIM SENSITIVITY</label>
+                                <span id="val-sens" class="text-steel-100 tnum">1.40x</span>
+                            </div>
+                            <input id="slider-sens" type="range" min="50" max="300" value="140" class="tactical-slider" oninput="document.getElementById('val-sens').textContent = (this.value/100).toFixed(2) + 'x'">
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between font-mono text-[11px]">
+                                <label for="slider-vol" class="text-steel-300 uppercase">MASTER AUDIO</label>
+                                <span id="val-vol" class="text-steel-100 tnum">72%</span>
+                            </div>
+                            <input id="slider-vol" type="range" min="0" max="100" value="72" class="tactical-slider" oninput="document.getElementById('val-vol').textContent = this.value + '%'">
+                        </div>
+                    </div>
+
+                    <!-- Text Input & Select -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-steel-700/70">
+                        <div class="space-y-1">
+                            <label for="ctrl-callsign" class="font-mono text-[10px] text-steel-500 uppercase tracking-widest">CALLSIGN</label>
+                            <input id="ctrl-callsign" type="text" value="CHRONOS-07" class="w-full bg-obsidian-950 border border-steel-700 focus:border-cta px-3 py-2 font-mono text-xs text-steel-100 outline-none uppercase transition">
+                        </div>
+                        <div class="space-y-1">
+                            <label for="ctrl-region" class="font-mono text-[10px] text-steel-500 uppercase tracking-widest">MATCH REGION</label>
+                            <select id="ctrl-region" class="w-full bg-obsidian-950 border border-steel-700 focus:border-cta px-3 py-2 font-mono text-xs text-steel-100 outline-none uppercase transition">
+                                <option>EU-CENTRAL</option>
+                                <option>NA-EAST</option>
+                                <option>NA-WEST</option>
+                                <option>APAC-TOKYO</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Switches & Checkboxes -->
+                    <div class="space-y-3 pt-2 border-t border-steel-700/70 font-mono text-xs">
+                        <label class="flex items-center justify-between gap-3 cursor-pointer select-none py-1">
+                            <span class="text-steel-300 uppercase">DYNAMIC HIT MARKERS</span>
+                            <input type="checkbox" checked class="sr-only peer" onchange="playSfx('click')">
+                            <span class="relative w-10 h-5 bg-obsidian-950 border border-steel-600 peer-checked:border-cta transition flex items-center px-0.5">
+                                <span class="w-3.5 h-3.5 bg-steel-500 peer-checked:bg-cta transition-transform peer-checked:translate-x-5"></span>
+                            </span>
+                        </label>
+                        <label class="flex items-center justify-between gap-3 cursor-pointer select-none py-1">
+                            <span class="text-steel-300 uppercase">AUTO-SPRINT OVERRIDE</span>
+                            <input type="checkbox" class="sr-only peer" onchange="playSfx('click')">
+                            <span class="relative w-10 h-5 bg-obsidian-950 border border-steel-600 peer-checked:border-cta transition flex items-center px-0.5">
+                                <span class="w-3.5 h-3.5 bg-steel-500 peer-checked:bg-cta transition-transform peer-checked:translate-x-5"></span>
+                            </span>
+                        </label>
+                        <div class="flex flex-wrap gap-4 pt-1">
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none text-[11px] text-steel-300 uppercase">
+                                <input type="checkbox" checked class="w-3.5 h-3.5 accent-[#ff5e00] bg-obsidian-950 border border-steel-600" onchange="playSfx('click')">
+                                <span>SUBTITLES</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none text-[11px] text-steel-300 uppercase">
+                                <input type="checkbox" checked class="w-3.5 h-3.5 accent-[#ff5e00] bg-obsidian-950 border border-steel-600" onchange="playSfx('click')">
+                                <span>COMPASS</span>
+                            </label>
+                            <label class="inline-flex items-center gap-2 cursor-pointer select-none text-[11px] text-steel-300 uppercase">
+                                <input type="checkbox" class="w-3.5 h-3.5 accent-[#ff5e00] bg-obsidian-950 border border-steel-600" onchange="playSfx('click')">
+                                <span>MOTION BLUR</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             [03] LIVE GAME HUD MODULES
+             ================================================================= -->
+        <section data-section="hud" class="showcase-section space-y-6">
+            <div class="flex items-end justify-between border-b border-steel-700 pb-3 gap-4">
+                <div>
+                    <div class="font-mono text-[11px] text-steel-400 uppercase tracking-[0.18em]">SECTION 03 // IN-GAME OVERLAY</div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-wider uppercase mt-0.5">Live HUD Rig</h2>
+                </div>
+                <span class="font-mono text-[11px] text-steel-500 hidden sm:inline uppercase">Keys: [R] Reload</span>
+            </div>
+
+            <!-- Horizontal Tactical Compass Tape -->
+            <div class="bg-obsidian-850 border border-steel-700 overflow-hidden">
+                <div class="px-4 py-1.5 border-b border-steel-700 bg-obsidian-900 flex items-center justify-between font-mono text-[10px] text-steel-400 uppercase">
+                    <span class="flex items-center gap-2">HEADING <span id="compass-heading" class="text-steel-100 font-bold tnum">042° NE</span></span>
+                    <div class="flex items-center gap-3">
+                        <span class="flex items-center gap-1.5"><span class="w-2 h-2 bg-cta inline-block"></span>OBJ 140m</span>
+                        <span class="flex items-center gap-1.5 hidden sm:flex"><span class="w-2 h-2 bg-sem-red inline-block"></span>HOSTILE</span>
+                        <span class="flex items-center gap-1.5 hidden sm:flex"><span class="w-2 h-2 bg-sem-cyan inline-block"></span>CACHE</span>
+                    </div>
+                </div>
+                <div class="relative h-12 bg-obsidian-950 overflow-hidden flex items-center">
+                    <div class="absolute left-1/2 -translate-x-1/2 top-0 w-[2px] h-3 bg-cta z-20"></div>
+                    <div id="compass-tape" class="flex items-center font-mono text-xs whitespace-nowrap will-change-transform"></div>
+                    <div class="absolute inset-y-0 left-0 w-16 bg-gradient-to-r from-obsidian-950 to-transparent pointer-events-none z-10"></div>
+                    <div class="absolute inset-y-0 right-0 w-16 bg-gradient-to-l from-obsidian-950 to-transparent pointer-events-none z-10"></div>
+                </div>
+            </div>
+
+            <!-- HUD Trio: Chassis Vitals | Weapon Rig | Rectangular Sector Radar -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Chassis Vitals (5 cols) -->
+                <div class="lg:col-span-5 bg-obsidian-850 border border-steel-700 p-5 flex flex-col justify-between gap-5 bracket-frame">
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">03.1 // CHASSIS VITALS</span>
+                            <span id="hull-status-tag" class="font-mono text-[10px] px-2 py-0.5 bg-obsidian-900 border border-steel-700 border-l-2 border-l-sem-green text-steel-200 uppercase">NOMINAL</span>
+                        </div>
+
+                        <!-- Shield Bar (Cyan) -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between font-mono text-xs">
+                                <span class="text-steel-200 uppercase tracking-wider flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 bg-sem-cyan"></span>SHIELD CAP
+                                </span>
+                                <span id="val-shield" class="text-steel-100 font-bold tnum">100 / 100</span>
+                            </div>
+                            <div class="h-2.5 bg-obsidian-950 border border-steel-700">
+                                <div id="bar-shield" class="h-full bg-sem-cyan transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Hull Integrity Bar (Green -> Yellow -> Red) -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between font-mono text-xs">
+                                <span id="label-hp" class="text-steel-200 uppercase tracking-wider flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 bg-sem-green"></span>HULL INTEGRITY
+                                </span>
+                                <span id="val-hp" class="text-steel-100 font-bold tnum">88 / 100</span>
+                            </div>
+                            <div class="h-3.5 bg-obsidian-950 border border-steel-700">
+                                <div id="bar-hp" class="h-full bg-sem-green transition-all duration-300" style="width: 88%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Thruster Boost Bar (Orange) -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between font-mono text-xs">
+                                <span class="text-steel-400 uppercase tracking-wider">THRUSTER BOOST</span>
+                                <span id="val-boost" class="text-steel-200 tnum">64%</span>
+                            </div>
+                            <div class="h-1.5 bg-obsidian-950 border border-steel-700">
+                                <div id="bar-boost" class="h-full bg-cta transition-all duration-300" style="width: 64%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Test Buttons for HUD States -->
+                    <div class="grid grid-cols-3 gap-2 pt-3 border-t border-steel-700/70">
+                        <button type="button" onclick="simulateDamage(25)" class="py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-sem-red text-steel-200 font-mono text-[10px] font-medium uppercase tracking-wider transition">
+                            -25 DMG
+                        </button>
+                        <button type="button" onclick="simulateRepair()" class="py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-sem-green text-steel-200 font-mono text-[10px] font-medium uppercase tracking-wider transition">
+                            +REPAIR
+                        </button>
+                        <button type="button" onclick="simulateRecharge()" class="py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-sem-cyan text-steel-200 font-mono text-[10px] font-medium uppercase tracking-wider transition">
+                            MAX SHIELD
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tactical Weapon & Ammo Widget (4 cols) -->
+                <div class="lg:col-span-4 bg-obsidian-850 border border-steel-700 p-5 flex flex-col justify-between gap-4 bracket-frame">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">03.2 // WEAPON RIG</span>
+                            <button id="firemode-btn" type="button" onclick="cycleFireMode()" class="font-mono text-[10px] px-2 py-0.5 bg-obsidian-900 border border-steel-700 border-l-2 border-l-cta text-steel-200 uppercase tracking-widest hover:border-steel-500 transition">
+                                MODE: AUTO
+                            </button>
+                        </div>
+
+                        <div class="border-b border-steel-700/70 pb-3">
+                            <div class="font-display font-bold text-xl uppercase tracking-wider text-steel-100">MK-IV RAIL CARBINE</div>
+                            <div class="font-mono text-[10px] text-steel-500 uppercase mt-0.5">6.8mm TUNGSTEN FLECHETTE</div>
+                        </div>
+
+                        <div class="flex items-baseline justify-between mt-4">
+                            <div class="flex items-baseline gap-2">
+                                <span id="ammo-mag" class="font-mono text-4xl font-bold text-steel-100 tnum leading-none">24</span>
+                                <span class="font-mono text-sm text-steel-500 tnum">/ <span id="ammo-reserve">120</span></span>
+                            </div>
+                            <span class="font-mono text-[10px] text-steel-400 uppercase">MAG READY</span>
+                        </div>
+
+                        <!-- Rectangular Ammo Pip Array -->
+                        <div id="ammo-pips" class="grid grid-cols-12 gap-1 mt-4" aria-label="Magazine rounds remaining"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-3 border-t border-steel-700/70">
+                        <button type="button" onclick="fireWeapon()" class="btn-sheen py-2.5 bg-cta hover:bg-cta-hover text-obsidian-950 font-display font-bold text-xs tracking-[0.14em] uppercase transition active:scale-[0.97]">
+                            FIRE ROUND
+                        </button>
+                        <button id="reload-btn" type="button" onclick="reloadWeapon()" class="py-2.5 bg-obsidian-900 hover:bg-obsidian-750 border border-steel-600 text-steel-100 font-display font-semibold text-xs tracking-[0.12em] uppercase transition">
+                            RELOAD [R]
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dynamic Canvas Rectangular Sector Radar (3 cols) -->
+                <div class="lg:col-span-3 bg-obsidian-850 border border-steel-700 p-5 flex flex-col justify-between bracket-frame">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">03.3 // SECTOR GRID</span>
+                        <span class="font-mono text-[10px] text-steel-300 tnum">150m</span>
+                    </div>
+                    <div id="radar-container" class="relative w-full aspect-square max-w-[230px] mx-auto bg-obsidian-950 border border-steel-700 overflow-hidden">
+                        <canvas id="radar-canvas" class="block w-full h-full"></canvas>
+                        <div class="absolute top-1.5 left-1.5 font-mono text-[9px] text-steel-500 uppercase pointer-events-none">N-LOCK</div>
+                        <div class="absolute bottom-1.5 right-1.5 font-mono text-[9px] text-steel-300 uppercase pointer-events-none">2 TGT</div>
+                    </div>
+                    <div class="flex items-center justify-between font-mono text-[10px] text-steel-400 mt-3 pt-2 border-t border-steel-700/70">
+                        <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 bg-sem-green"></span>ALLY</span>
+                        <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 bg-cta"></span>OBJ</span>
+                        <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 bg-sem-red"></span>HOSTILE</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             [04] LOADOUT & INVENTORY INSPECTOR
+             ================================================================= -->
+        <section data-section="inventory" class="showcase-section space-y-6">
+            <div class="flex items-end justify-between border-b border-steel-700 pb-3 gap-4">
+                <div>
+                    <div class="font-mono text-[11px] text-steel-400 uppercase tracking-[0.18em]">SECTION 04 // GEAR MANAGEMENT</div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-wider uppercase mt-0.5">Loadout &amp; Item Inspector</h2>
+                </div>
+                <div class="font-mono text-[11px] text-steel-400 tnum">
+                    <span id="inv-count">6 / 9</span> SLOTS // <span id="inv-mass">18.4 kg</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Slot Grid (7 cols) -->
+                <div class="lg:col-span-7 bg-obsidian-850 border border-steel-700 p-5 bracket-frame">
+                    <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest mb-3">04.1 // CHASSIS MODULES (CLICK TO INSPECT)</div>
+                    <div id="inventory-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- Dynamic Item Inspection Panel (5 cols) -->
+                <div id="item-inspector" class="lg:col-span-5 bg-obsidian-850 border border-steel-700 border-l-2 border-l-cta p-5 flex flex-col justify-between gap-4 relative"></div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             [05] TELEMETRY, CHARTS, SIMPLE PROGRESS BARS & OBJECTIVES
+             ================================================================= -->
+        <section data-section="telemetry" class="showcase-section space-y-6">
+            <div class="flex items-end justify-between border-b border-steel-700 pb-3 gap-4">
+                <div>
+                    <div class="font-mono text-[11px] text-steel-400 uppercase tracking-[0.18em]">SECTION 05 // SYSTEM DIAGNOSTICS</div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-wider uppercase mt-0.5">Charts, Progress Bars &amp; Server Table</h2>
+                </div>
+                <span class="font-mono text-[11px] text-steel-500 hidden sm:inline uppercase">Tabular Rectilinear Data</span>
+            </div>
+
+            <!-- Row 1: Interactive Charts (Line Telemetry + Bar Allocation) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-8 bg-obsidian-850 border border-steel-700 p-5 flex flex-col gap-4 bracket-frame">
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-steel-700 pb-3">
+                        <div>
+                            <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">05.1 // REAL-TIME TELEMETRY CHART</div>
+                            <div id="chart-readout" class="font-mono text-sm text-steel-100 tnum mt-0.5">
+                                PEAK: <span class="font-bold">842 MW</span> <span class="text-steel-600 mx-1.5">|</span> AVG: 618 MW <span class="text-steel-600 mx-1.5">|</span> CURSOR: <span id="chart-hover-val" class="text-cta">--</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center border border-steel-700 bg-obsidian-950 p-0.5 gap-0.5">
+                            <button type="button" data-chart="power" class="chart-mode-btn px-2.5 py-1 font-mono text-[10px] uppercase bg-cta text-obsidian-950 font-bold transition">POWER</button>
+                            <button type="button" data-chart="dps" class="chart-mode-btn px-2.5 py-1 font-mono text-[10px] uppercase text-steel-400 hover:text-steel-100 transition">DPS OUT</button>
+                            <button type="button" data-chart="ping" class="chart-mode-btn px-2.5 py-1 font-mono text-[10px] uppercase text-steel-400 hover:text-steel-100 transition">PING ms</button>
+                        </div>
+                    </div>
+
+                    <div id="telemetry-chart-wrap" class="relative w-full h-52 bg-obsidian-950 border border-steel-700">
+                        <canvas id="telemetry-chart" class="block w-full h-full cursor-crosshair touch-none"></canvas>
+                    </div>
+
+                    <div class="flex items-center justify-between font-mono text-[10px] text-steel-500 uppercase">
+                        <span>T-240s</span>
+                        <span>T-180s</span>
+                        <span>T-120s</span>
+                        <span>T-60s</span>
+                        <span class="text-steel-300">LIVE</span>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4 bg-obsidian-850 border border-steel-700 p-5 flex flex-col justify-between gap-4 bracket-frame">
+                    <div class="flex items-center justify-between border-b border-steel-700 pb-3">
+                        <span class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">05.2 // SECTOR LOAD BARS</span>
+                        <span class="font-mono text-[10px] text-steel-300 tnum">SUM: 94%</span>
+                    </div>
+                    <div id="sector-bar-chart" class="grid grid-cols-6 gap-2.5 items-end h-44 border-b border-steel-700 bg-obsidian-950 p-3 pt-4"></div>
+                    <div class="flex items-center justify-between font-mono text-[10px] text-steel-500 uppercase">
+                        <span><span class="inline-block w-2 h-2 bg-steel-600 mr-1.5"></span>NOMINAL</span>
+                        <span><span class="inline-block w-2 h-2 bg-cta mr-1.5"></span>PEAK NODE</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 2: Simple Progress Bars Showcase + Rectangular Telemetry Metrics -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 bg-obsidian-850 border border-steel-700 p-5 space-y-4 bracket-frame">
+                    <div class="flex items-center justify-between border-b border-steel-700 pb-3">
+                        <span class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">05.3 // SIMPLE PROGRESS BARS</span>
+                        <button type="button" onclick="simulateProgressStep()" class="px-2.5 py-1 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-600 hover:border-cta font-mono text-[10px] text-steel-200 uppercase transition">
+                            + STEP PROGRESS
+                        </button>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between font-mono text-[11px]">
+                            <span class="text-steel-300 uppercase">DATA UPLINK // FLAT</span>
+                            <span id="pb-uplink-label" class="text-steel-100 tnum">68%</span>
+                        </div>
+                        <div class="h-2 w-full bg-obsidian-950 border border-steel-700">
+                            <div id="pb-uplink-fill" class="h-full bg-cta transition-all duration-300" style="width: 68%"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between font-mono text-[11px]">
+                            <span class="text-steel-300 uppercase">RANK 42 XP // SLIM</span>
+                            <span class="text-steel-400 tnum">6,420 / 10,000</span>
+                        </div>
+                        <div class="h-1 w-full bg-obsidian-950">
+                            <div class="h-full bg-steel-200" style="width: 64.2%"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between font-mono text-[11px]">
+                            <span class="text-steel-300 uppercase">FABRICATION QUEUE // BLOCK</span>
+                            <span id="pb-step-label" class="text-steel-100 tnum">3 / 5 COMPLETE</span>
+                        </div>
+                        <div id="pb-step-grid" class="grid grid-cols-5 gap-1.5 h-2.5">
+                            <div class="bg-sem-green"></div>
+                            <div class="bg-sem-green"></div>
+                            <div class="bg-sem-green"></div>
+                            <div class="bg-obsidian-950 border border-steel-700"></div>
+                            <div class="bg-obsidian-950 border border-steel-700"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between font-mono text-[11px]">
+                            <span class="text-steel-300 uppercase">ZONE B CAPTURE // LABELED</span>
+                            <span class="text-steel-400 tnum">ETA 00:14</span>
+                        </div>
+                        <div class="relative h-5 w-full bg-obsidian-950 border border-steel-700 flex items-center">
+                            <div id="pb-zone-fill" class="h-full bg-steel-600 transition-all duration-300" style="width: 42%"></div>
+                            <span id="pb-zone-label" class="absolute right-2 font-mono text-[10px] text-steel-100 tnum">42%</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between font-mono text-[11px]">
+                            <span class="text-steel-300 uppercase">DECRYPTING KEY // INDETERMINATE</span>
+                            <span class="text-steel-400 uppercase">ACTIVE</span>
+                        </div>
+                        <div class="h-1.5 w-full bg-obsidian-950 border border-steel-700 overflow-hidden relative">
+                            <div class="h-full w-1/3 bg-sem-cyan anim-scan-sweep"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between font-mono text-[11px]">
+                            <span class="text-steel-300 uppercase">COOLANT LOAD // THRESHOLD</span>
+                            <span class="text-steel-100 tnum">84%</span>
+                        </div>
+                        <div class="h-2.5 w-full bg-obsidian-950 border border-steel-700 flex relative">
+                            <div class="h-full bg-sem-yellow" style="width: 84%"></div>
+                            <div class="absolute inset-y-0 left-[75%] w-[2px] bg-obsidian-950"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Stack: Rectangular Reactor Metrics + Contract Stepper (5 cols) -->
+                <div class="lg:col-span-5 flex flex-col gap-5">
+                    <div class="bg-obsidian-850 border border-steel-700 p-5 bracket-frame">
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest mb-4">05.4 // REACTOR TELEMETRY</div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="bg-obsidian-950 border border-steel-700 border-t-2 border-t-sem-cyan p-3">
+                                <div class="font-mono text-[10px] text-steel-500 uppercase">OUTPUT</div>
+                                <div class="font-mono text-2xl font-bold text-steel-100 tnum mt-1">79%</div>
+                                <div class="h-1 bg-obsidian-900 mt-2.5">
+                                    <div class="h-full bg-sem-cyan" style="width: 79%"></div>
+                                </div>
+                            </div>
+                            <div class="bg-obsidian-950 border border-steel-700 border-t-2 border-t-sem-yellow p-3">
+                                <div class="font-mono text-[10px] text-steel-500 uppercase">THERMAL</div>
+                                <div class="font-mono text-2xl font-bold text-steel-100 tnum mt-1">64°</div>
+                                <div class="h-1 bg-obsidian-900 mt-2.5">
+                                    <div class="h-full bg-sem-yellow" style="width: 64%"></div>
+                                </div>
+                            </div>
+                            <div class="bg-obsidian-950 border border-steel-700 border-t-2 border-t-sem-green p-3">
+                                <div class="font-mono text-[10px] text-steel-500 uppercase">CONTAIN</div>
+                                <div class="font-mono text-2xl font-bold text-steel-100 tnum mt-1">92%</div>
+                                <div class="h-1 bg-obsidian-900 mt-2.5">
+                                    <div class="h-full bg-sem-green" style="width: 92%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-obsidian-850 border border-steel-700 p-5 flex-1">
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest mb-3">05.5 // ACTIVE CONTRACT</div>
+                        <ul class="space-y-2.5 font-mono text-xs">
+                            <li class="flex items-start gap-3 px-2 py-1">
+                                <span class="w-4 h-4 mt-0.5 bg-obsidian-950 border border-steel-600 text-sem-green flex items-center justify-center text-[10px] shrink-0">✓</span>
+                                <div class="flex-1 line-through text-steel-500">BREACH OUTER BULKHEAD</div>
+                                <span class="text-[10px] text-steel-500">DONE</span>
+                            </li>
+                            <li class="flex items-start gap-3 bg-obsidian-900 border border-steel-700 border-l-2 border-l-cta px-2.5 py-2">
+                                <span class="w-2 h-2 mt-1.5 bg-cta anim-beacon shrink-0"></span>
+                                <div class="flex-1">
+                                    <div class="text-steel-100 font-semibold">OVERRIDE RELAY TERMINAL B2</div>
+                                    <div class="text-[10px] text-steel-400 tnum mt-0.5">DIST: 140m // TIME LEFT: 03:42</div>
+                                </div>
+                                <span class="text-[10px] text-cta font-bold">ACTIVE</span>
+                            </li>
+                            <li class="flex items-start gap-3 px-2 py-1">
+                                <span class="w-4 h-4 mt-0.5 border border-steel-700 shrink-0"></span>
+                                <div class="flex-1 text-steel-400">EXTRACT VIA LANDING PAD 04</div>
+                                <span class="text-[10px] text-steel-600">LOCKED</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 3: Server / Lobby Data Table -->
+            <div class="bg-obsidian-850 border border-steel-700 overflow-hidden flex flex-col">
+                <div class="px-5 py-3.5 border-b border-steel-700 flex items-center justify-between">
+                    <span class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">05.6 // ACTIVE COMBAT INSTANCES</span>
+                    <span class="font-mono text-[10px] text-steel-300 flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 bg-sem-green anim-beacon"></span>4 SERVERS ONLINE
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-steel-700 bg-obsidian-900 font-mono text-[10px] text-steel-400 uppercase tracking-widest">
+                                <th class="px-5 py-3 font-medium">NODE / SECTOR</th>
+                                <th class="px-4 py-3 font-medium">MAP</th>
+                                <th class="px-4 py-3 font-medium">SLOTS</th>
+                                <th class="px-4 py-3 font-medium">PING</th>
+                                <th class="px-4 py-3 font-medium text-right">ACTION</th>
+                            </tr>
+                        </thead>
+                        <tbody class="font-mono text-xs divide-y divide-steel-700/60">
+                            <tr class="hover:bg-obsidian-800 transition cursor-pointer">
+                                <td class="px-5 py-3 text-steel-100 font-semibold">EU-CORE-01</td>
+                                <td class="px-4 py-3 text-steel-300">BLACKWATER DOCK</td>
+                                <td class="px-4 py-3 tnum text-steel-200">14 / 16</td>
+                                <td class="px-4 py-3 tnum text-steel-200"><span class="inline-block w-1.5 h-1.5 bg-sem-green mr-1.5"></span>19ms</td>
+                                <td class="px-4 py-3 text-right">
+                                    <button type="button" onclick="triggerActionToast('orange', 'CONNECTING', 'Handshake initiated with EU-CORE-01.')" class="px-3 py-1 bg-cta text-obsidian-950 font-bold text-[10px] uppercase hover:bg-cta-hover transition">JOIN</button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-obsidian-800 transition cursor-pointer">
+                                <td class="px-5 py-3 text-steel-100 font-semibold">EU-CORE-04</td>
+                                <td class="px-4 py-3 text-steel-300">ORBITAL FOUNDRY</td>
+                                <td class="px-4 py-3 tnum text-steel-200">08 / 16</td>
+                                <td class="px-4 py-3 tnum text-steel-200"><span class="inline-block w-1.5 h-1.5 bg-sem-green mr-1.5"></span>26ms</td>
+                                <td class="px-4 py-3 text-right">
+                                    <button type="button" onclick="triggerActionToast('orange', 'CONNECTING', 'Handshake initiated with EU-CORE-04.')" class="px-3 py-1 bg-obsidian-900 border border-steel-600 text-steel-200 font-medium text-[10px] uppercase hover:border-cta hover:text-steel-100 transition">JOIN</button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-obsidian-800 transition cursor-pointer">
+                                <td class="px-5 py-3 text-steel-100 font-semibold">NA-WEST-02</td>
+                                <td class="px-4 py-3 text-steel-300">SLAG REFINERY</td>
+                                <td class="px-4 py-3 tnum text-steel-200">15 / 16</td>
+                                <td class="px-4 py-3 tnum text-steel-200"><span class="inline-block w-1.5 h-1.5 bg-sem-yellow mr-1.5"></span>118ms</td>
+                                <td class="px-4 py-3 text-right">
+                                    <button type="button" onclick="triggerActionToast('yellow', 'HIGH LATENCY', 'Connection warning: 118ms RTT.')" class="px-3 py-1 bg-obsidian-900 border border-steel-600 text-steel-300 font-medium text-[10px] uppercase hover:border-steel-400 transition">JOIN</button>
+                                </td>
+                            </tr>
+                            <tr class="opacity-60">
+                                <td class="px-5 py-3 text-steel-400">APAC-SEC-09</td>
+                                <td class="px-4 py-3 text-steel-500">SECTOR ZERO</td>
+                                <td class="px-4 py-3 tnum text-steel-400">16 / 16</td>
+                                <td class="px-4 py-3 tnum text-steel-400"><span class="inline-block w-1.5 h-1.5 bg-sem-red mr-1.5"></span>212ms</td>
+                                <td class="px-4 py-3 text-right">
+                                    <span class="px-2 py-1 border border-steel-700 text-steel-500 text-[10px] uppercase">FULL</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             [06] COMMS TRANSMISSION, TOASTS & MODALS
+             ================================================================= -->
+        <section data-section="comms" class="showcase-section space-y-6">
+            <div class="flex items-end justify-between border-b border-steel-700 pb-3 gap-4">
+                <div>
+                    <div class="font-mono text-[11px] text-steel-400 uppercase tracking-[0.18em]">SECTION 06 // FEEDBACK &amp; DIALOGUE</div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-wider uppercase mt-0.5">Comms, Toasts &amp; Modals</h2>
+                </div>
+                <span class="font-mono text-[11px] text-steel-500 hidden sm:inline uppercase">Left-edge accent alerts</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Encrypted NPC Radio Box (7 cols) -->
+                <div class="lg:col-span-7 bg-obsidian-850 border border-steel-700 border-l-2 border-l-sem-cyan p-5 sm:p-6 flex flex-col justify-between gap-4">
+                    <div class="flex items-center justify-between border-b border-steel-700 pb-3 gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-11 h-11 bg-obsidian-950 border border-steel-700 border-l-2 border-l-sem-cyan flex items-center justify-center shrink-0">
+                                <svg class="w-7 h-7 text-steel-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                                    <path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z"/>
+                                    <path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>
+                                    <path d="M9 8h6" stroke="#ff5e00" stroke-width="2"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="font-display font-bold text-base uppercase tracking-wider text-steel-100 flex items-center gap-2 truncate">
+                                    HANDLER // VEX-7
+                                    <span class="font-mono text-[9px] px-1.5 py-0.5 bg-obsidian-900 border border-steel-700 text-steel-300">ENCRYPTED</span>
+                                </div>
+                                <div class="font-mono text-[10px] text-steel-400">FREQ 142.85 MHz // ORBITAL RELAY</div>
+                            </div>
+                        </div>
+
+                        <!-- Live Signal Waveform Bars -->
+                        <div id="comms-wave" class="flex items-center gap-[3px] h-7 wave-active shrink-0" aria-hidden="true">
+                            <span class="w-[3px] bg-sem-cyan/80 h-2"></span>
+                            <span class="w-[3px] bg-sem-cyan/80 h-4"></span>
+                            <span class="w-[3px] bg-sem-cyan/80 h-3"></span>
+                            <span class="w-[3px] bg-sem-cyan/80 h-6"></span>
+                            <span class="w-[3px] bg-sem-cyan/80 h-2"></span>
+                            <span class="w-[3px] bg-sem-cyan/80 h-5"></span>
+                            <span class="w-[3px] bg-sem-cyan/80 h-3"></span>
+                            <span class="w-[3px] bg-sem-cyan/80 h-4"></span>
+                        </div>
+                    </div>
+
+                    <div class="bg-obsidian-950 border border-steel-700 p-4 space-y-2">
+                        <div class="flex justify-between font-mono text-[10px] text-steel-500 uppercase">
+                            <span>06.1 // LIVE TRANSCRIPT</span>
+                            <span id="comms-seq" class="tnum">MSG #041</span>
+                        </div>
+                        <p id="comms-text" class="text-sm text-steel-200 leading-relaxed font-sans">
+                            “Bulkhead seals are cycling offline now. Watch the thermal vents on Deck 2 — turret batteries are tracking anything above ambient signature. Move on my mark.”
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                        <button type="button" onclick="replyComms(1)" class="text-left px-3.5 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-cta font-mono text-xs text-steel-200 transition">
+                            <span class="text-cta font-bold mr-2">[1]</span> COPY THAT. MOVING IN.
+                        </button>
+                        <button type="button" onclick="replyComms(2)" class="text-left px-3.5 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-cyan font-mono text-xs text-steel-200 transition">
+                            <span class="text-steel-400 font-bold mr-2">[2]</span> SEND THERMAL INTEL.
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Notification Triggers & Modal Launcher (5 cols) -->
+                <div class="lg:col-span-5 bg-obsidian-850 border border-steel-700 p-5 sm:p-6 space-y-4 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">06.2 // TRIGGER LEFT-EDGE TOASTS</div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="triggerActionToast('orange', 'OBJECTIVE UPDATED', 'Proceed to Airlock 02 immediately.')" class="px-3 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-cta text-steel-200 font-mono text-[11px] uppercase transition">
+                                ORANGE CMD
+                            </button>
+                            <button type="button" onclick="triggerActionToast('green', 'SYSTEM NOMINAL', 'Auto-diagnostics passed with zero errors.')" class="px-3 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-sem-green text-steel-200 font-mono text-[11px] uppercase transition">
+                                GREEN OK
+                            </button>
+                            <button type="button" onclick="triggerActionToast('cyan', 'DATA ACQUIRED', 'Extracted blueprint fragment 03/08.')" class="px-3 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-sem-cyan text-steel-200 font-mono text-[11px] uppercase transition">
+                                CYAN INTEL
+                            </button>
+                            <button type="button" onclick="triggerActionToast('yellow', 'POWER FLUX', 'Backup battery engaged at 41% capacity.')" class="px-3 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-sem-yellow text-steel-200 font-mono text-[11px] uppercase transition">
+                                YELLOW WARN
+                            </button>
+                            <button type="button" onclick="triggerActionToast('red', 'BREACH DETECTED', 'Hull depressurization in Cargo Bay 3.')" class="col-span-2 px-3 py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-sem-red text-steel-100 font-mono text-[11px] uppercase transition">
+                                RED CRITICAL ALERT
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-steel-700/70 space-y-2">
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-widest">06.3 // MODAL OVERLAYS</div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="openModal('modal-deploy')" class="py-2.5 bg-cta hover:bg-cta-hover text-obsidian-950 font-display font-bold text-xs tracking-wider uppercase transition">
+                                DEPLOY MODAL
+                            </button>
+                            <button type="button" onclick="openModal('modal-abort')" class="py-2.5 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 border-l-2 border-l-sem-red text-steel-100 font-display font-bold text-xs tracking-wider uppercase transition">
+                                DANGER MODAL
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             [07] SQUAD UNIT CARDS & COMMAND BAR (RTS / TACTICAL ROSTER)
+             ================================================================= -->
+        <section data-section="units" class="showcase-section space-y-6">
+            <div class="flex items-end justify-between border-b border-steel-700 pb-3 gap-4">
+                <div>
+                    <div class="font-mono text-[11px] text-steel-400 uppercase tracking-[0.18em]">SECTION 07 // TACTICAL ROSTER</div>
+                    <h2 class="font-display font-bold text-2xl sm:text-3xl tracking-wider uppercase mt-0.5">Unit Cards &amp; Command Strip</h2>
+                </div>
+                <span class="font-mono text-[11px] text-steel-500 hidden sm:inline uppercase">Click unit to issue orders</span>
+            </div>
+
+            <div id="unit-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+            <div id="unit-command-bar" class="bg-obsidian-850 border border-steel-700 border-l-2 border-l-cta p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"></div>
+        </section>
+
+    </main>
+
+    <!-- =====================================================================
+         FOOTER
+         ===================================================================== -->
+    <footer class="border-t border-steel-700 bg-obsidian-950 mt-12">
+        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 font-mono text-[10px] text-steel-500 uppercase tracking-widest">
+            <div>CHRONOS // SCI-INDUSTRIAL GAME UI SPECIFICATION v4.4</div>
+            <div class="flex items-center gap-4">
+                <span>RECT-ONLY GEOMETRY</span>
+                <span class="text-steel-700">|</span>
+                <span>OBSIDIAN #050607</span>
+                <span class="text-steel-700">|</span>
+                <span class="text-steel-400">SHORTCUTS: [R] [E] [M] [ESC]</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- =====================================================================
+         MODALS (Strict Rectangular, Neutral Border + Left Color Edge)
+         ===================================================================== -->
+    <!-- Mission Deploy Modal (Primary Orange) -->
+    <div id="modal-deploy" class="fixed inset-0 z-[8000] hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm" role="dialog" aria-modal="true" onclick="if(event.target === this) closeModal('modal-deploy')">
+        <div class="w-full max-w-md bg-obsidian-850 border border-steel-600 border-l-4 border-l-cta relative overflow-hidden">
+            <div class="p-6 space-y-5">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-[0.2em]">LAUNCH AUTHORIZATION</div>
+                        <h3 class="font-display font-bold text-2xl uppercase tracking-wider text-steel-100 mt-1">Initiate Orbital Drop?</h3>
+                    </div>
+                    <button type="button" onclick="closeModal('modal-deploy')" class="text-steel-400 hover:text-steel-100 p-1" aria-label="Close modal">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="bg-obsidian-950 border border-steel-700 p-4 font-mono text-xs space-y-2">
+                    <div class="flex justify-between"><span class="text-steel-500">SECTOR:</span><span class="text-steel-100">BLACKWATER DOCK</span></div>
+                    <div class="flex justify-between"><span class="text-steel-500">DIFFICULTY:</span><span id="modal-diff" class="text-steel-100 font-bold">VANGUARD</span></div>
+                    <div class="flex justify-between"><span class="text-steel-500">COMMS LINK:</span><span class="text-steel-200"><span class="inline-block w-1.5 h-1.5 bg-sem-green mr-1.5"></span>VERIFIED</span></div>
+                    <div class="flex justify-between"><span class="text-steel-500">THREAT LEVEL:</span><span class="text-steel-200"><span class="inline-block w-1.5 h-1.5 bg-sem-yellow mr-1.5"></span>ELEVATED</span></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <button type="button" onclick="closeModal('modal-deploy')" class="py-3 bg-obsidian-900 border border-steel-600 hover:border-steel-400 text-steel-300 font-mono text-xs uppercase tracking-widest transition">
+                        CANCEL [ESC]
+                    </button>
+                    <button type="button" onclick="closeModal('modal-deploy'); triggerActionToast('green', 'DROP POD LAUNCHED', 'Telemetry lock active. Brace for entry.')" class="btn-sheen py-3 bg-cta hover:bg-cta-hover text-obsidian-950 font-display font-bold text-sm uppercase tracking-widest transition">
+                        CONFIRM DROP
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Critical Danger / Purge Modal (Semantic Red) -->
+    <div id="modal-abort" class="fixed inset-0 z-[8000] hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm" role="dialog" aria-modal="true" onclick="if(event.target === this) closeModal('modal-abort')">
+        <div class="w-full max-w-md bg-obsidian-850 border border-steel-600 border-l-4 border-l-sem-red relative overflow-hidden">
+            <div class="p-6 space-y-5">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <div class="font-mono text-[10px] text-steel-400 uppercase tracking-[0.2em] flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 bg-sem-red anim-critical"></span>IRREVERSIBLE ACTION
+                        </div>
+                        <h3 class="font-display font-bold text-2xl uppercase tracking-wider text-steel-100 mt-1">Purge Reactor Core?</h3>
+                    </div>
+                    <button type="button" onclick="closeModal('modal-abort')" class="text-steel-400 hover:text-steel-100 p-1" aria-label="Close modal">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <p class="text-sm text-steel-300 leading-relaxed">
+                    Ejecting the plasma core immediately drains shield capacitors and locks auxiliary systems for <span class="font-mono text-steel-100 font-bold tnum">45.0s</span>. Only execute during thermal runaway.
+                </p>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <button type="button" onclick="closeModal('modal-abort')" class="py-3 bg-obsidian-900 border border-steel-600 hover:border-steel-400 text-steel-300 font-mono text-xs uppercase tracking-widest transition">
+                        STAND DOWN
+                    </button>
+                    <button type="button" onclick="closeModal('modal-abort'); triggerActionToast('red', 'CORE PURGED', 'Emergency venting active. Shields offline.')" class="py-3 bg-sem-red hover:brightness-110 text-white font-display font-bold text-sm uppercase tracking-widest transition">
+                        EXECUTE PURGE
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         APPLICATION LOGIC (Audio, Toasts, HUD, Inventory, Radar, Charts, Units)
+         ===================================================================== -->
+    <script>
+        /* -------------------------------------------------------------------
+           01. GLOBAL STATE
+           ------------------------------------------------------------------- */
+        const state = {
+            audioEnabled: false,
+            crtEnabled: false,
+            theme: 'industrial',
+            hp: 88,
+            shield: 100,
+            boost: 64,
+            ammoMag: 24,
+            ammoMax: 24,
+            ammoReserve: 120,
+            reloading: false,
+            fireModes: ['AUTO', 'BURST', 'SEMI'],
+            fireModeIdx: 0,
+            difficulty: 'VANGUARD',
+            selectedItemId: 'w1',
+            commsSeq: 41
+        };
+
+        /* -------------------------------------------------------------------
+           02. PROCEDURAL AUDIO (Tone.js, gracefully degraded if offline)
+           ------------------------------------------------------------------- */
+        let uiSynth = null;
+        function ensureSynth() {
+            if (!uiSynth && typeof Tone !== 'undefined') {
+                try {
+                    uiSynth = new Tone.Synth({
+                        oscillator: { type: 'square' },
+                        envelope: { attack: 0.005, decay: 0.06, sustain: 0, release: 0.04 }
+                    }).toDestination();
+                    uiSynth.volume.value = -16;
+                } catch (err) {
+                    uiSynth = null;
+                }
+            }
+        }
+
+        function playSfx(type) {
+            if (!state.audioEnabled) return;
+            try {
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                ensureSynth();
+                if (!uiSynth) return;
+                const now = Tone.now();
+                if (type === 'click') uiSynth.triggerAttackRelease('C5', '0.03', now);
+                else if (type === 'fire') uiSynth.triggerAttackRelease('G2', '0.06', now);
+                else if (type === 'reload') {
+                    uiSynth.triggerAttackRelease('A4', '0.04', now);
+                    uiSynth.triggerAttackRelease('E5', '0.05', now + 0.12);
+                } else if (type === 'alert') {
+                    uiSynth.triggerAttackRelease('F3', '0.09', now);
+                    uiSynth.triggerAttackRelease('D3', '0.11', now + 0.1);
+                } else if (type === 'ok') {
+                    uiSynth.triggerAttackRelease('E5', '0.04', now);
+                    uiSynth.triggerAttackRelease('G5', '0.06', now + 0.06);
+                }
+            } catch (err) {
+                /* Silent fallback if audio context is blocked */
+            }
+        }
+
+        function toggleAudio() {
+            state.audioEnabled = !state.audioEnabled;
+            const pip = document.getElementById('audio-pip');
+            const label = document.getElementById('audio-label');
+            pip.className = state.audioEnabled ? 'w-1.5 h-1.5 bg-sem-green' : 'w-1.5 h-1.5 bg-steel-500';
+            label.textContent = state.audioEnabled ? 'SFX ON' : 'SFX OFF';
+            if (state.audioEnabled) {
+                playSfx('ok');
+                pushToast('green', 'AUDIO ONLINE', 'Procedural Web Audio synthesizer active.');
+            }
+        }
+
+        function toggleCRT() {
+            state.crtEnabled = !state.crtEnabled;
+            const overlay = document.getElementById('crt-overlay');
+            const pip = document.getElementById('crt-pip');
+            const label = document.getElementById('crt-label');
+            overlay.classList.toggle('hidden', !state.crtEnabled);
+            pip.className = state.crtEnabled ? 'w-1.5 h-1.5 bg-cta' : 'w-1.5 h-1.5 bg-steel-500';
+            label.textContent = state.crtEnabled ? 'CRT ON' : 'CRT OFF';
+            playSfx('click');
+        }
+
+        function toggleTheme() {
+            state.theme = state.theme === 'industrial' ? 'dark-matter' : 'industrial';
+            const isDM = state.theme === 'dark-matter';
+            document.documentElement.classList.toggle('theme-dark-matter', isDM);
+
+            const pip = document.getElementById('theme-pip');
+            const label = document.getElementById('theme-label');
+            const labelSm = document.getElementById('theme-label-sm');
+            const navLabel = document.getElementById('nav-style-label');
+
+            if (pip) pip.className = isDM ? 'w-1.5 h-1.5 bg-steel-100' : 'w-1.5 h-1.5 bg-cta';
+            if (label) label.textContent = isDM ? 'DARK MATTER' : 'INDUSTRIAL';
+            if (labelSm) labelSm.textContent = isDM ? 'DM' : 'IND';
+            if (navLabel) navLabel.textContent = isDM ? 'STYLE: DARK MATTER' : 'STYLE: INDUSTRIAL';
+
+            drawTelemetryChart();
+            playSfx('click');
+            pushToast(
+                isDM ? 'neutral' : 'orange',
+                isDM ? 'DARK MATTER' : 'INDUSTRIAL',
+                isDM ? 'Brutal void mode. Minimal colors and motion.' : 'Default safety-orange sci-industrial theme restored.'
+            );
+        }
+
+        /* Dynamic range slider track fill (percentage from min to current value) */
+        function updateSliderFill(el) {
+            if (!el) return;
+            const min = parseFloat(el.min) || 0;
+            const max = parseFloat(el.max) || 100;
+            const val = parseFloat(el.value) || 0;
+            const pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+            el.style.setProperty('--fill', `${pct.toFixed(2)}%`);
+        }
+
+        function initSliders() {
+            document.querySelectorAll('input[type="range"].tactical-slider').forEach(slider => {
+                updateSliderFill(slider);
+                slider.addEventListener('input', () => updateSliderFill(slider));
+            });
+        }
+
+        /* -------------------------------------------------------------------
+           03. TOASTS (LEFT-EDGE ACCENT), CLIPBOARD & MODALS
+           ------------------------------------------------------------------- */
+        function pushToast(variant, title, message) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const palette = {
+                orange:  { edge: 'border-l-cta',        pip: 'bg-cta',        bar: 'bg-cta' },
+                green:   { edge: 'border-l-sem-green',  pip: 'bg-sem-green',  bar: 'bg-sem-green' },
+                cyan:    { edge: 'border-l-sem-cyan',   pip: 'bg-sem-cyan',   bar: 'bg-sem-cyan' },
+                yellow:  { edge: 'border-l-sem-yellow', pip: 'bg-sem-yellow', bar: 'bg-sem-yellow' },
+                red:     { edge: 'border-l-sem-red',    pip: 'bg-sem-red',    bar: 'bg-sem-red' },
+                neutral: { edge: 'border-l-steel-400',  pip: 'bg-steel-400',  bar: 'bg-steel-400' }
+            };
+            const p = palette[variant] || palette.neutral;
+
+            // Keep toast stack compact
+            while (container.children.length >= 4) {
+                container.firstElementChild.remove();
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `toast-enter pointer-events-auto relative overflow-hidden bg-obsidian-900/95 backdrop-blur-md border border-steel-600 border-l-4 ${p.edge} p-3.5 shadow-xl`;
+
+            const row = document.createElement('div');
+            row.className = 'flex items-start justify-between gap-3';
+
+            const content = document.createElement('div');
+            content.className = 'min-w-0';
+
+            const heading = document.createElement('div');
+            heading.className = 'flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-steel-100';
+            const pipEl = document.createElement('span');
+            pipEl.className = `w-1.5 h-1.5 shrink-0 ${p.pip}`;
+            const titleEl = document.createElement('span');
+            titleEl.textContent = title;
+            heading.appendChild(pipEl);
+            heading.appendChild(titleEl);
+
+            const bodyEl = document.createElement('p');
+            bodyEl.className = 'text-xs text-steel-300 mt-1 leading-snug';
+            bodyEl.textContent = message;
+
+            content.appendChild(heading);
+            content.appendChild(bodyEl);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.setAttribute('aria-label', 'Dismiss notification');
+            closeBtn.className = 'text-steel-500 hover:text-steel-100 transition p-0.5 shrink-0';
+            closeBtn.innerHTML = '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+
+            row.appendChild(content);
+            row.appendChild(closeBtn);
+
+            const progress = document.createElement('div');
+            progress.className = `toast-progress absolute bottom-0 left-0 h-[2px] ${p.bar}`;
+            progress.style.width = '100%';
+            progress.style.transition = 'width 4200ms linear';
+
+            toast.appendChild(row);
+            toast.appendChild(progress);
+            container.appendChild(toast);
+
+            let dismissed = false;
+            const dismiss = () => {
+                if (dismissed) return;
+                dismissed = true;
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(16px)';
+                toast.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+                setTimeout(() => toast.remove(), 200);
+            };
+
+            closeBtn.addEventListener('click', dismiss);
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    progress.style.width = '0%';
+                });
+            });
+            setTimeout(dismiss, 4200);
+        }
+
+        function triggerActionToast(variant, title, message) {
+            if (variant === 'red' || variant === 'yellow') playSfx('alert');
+            else if (variant === 'green' || variant === 'cyan') playSfx('ok');
+            else playSfx('click');
+            pushToast(variant, title, message);
+        }
+
+        function copyHex(hex, label) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = hex;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                ta.setSelectionRange(0, hex.length);
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (ok) {
+                    triggerActionToast('cyan', 'HEX COPIED', `${hex} — ${label} copied to clipboard.`);
+                } else {
+                    triggerActionToast('yellow', 'COPY FAILED', `Select and copy ${hex} manually.`);
+                }
+            } catch (err) {
+                triggerActionToast('yellow', 'COPY UNAVAILABLE', `Hex value: ${hex} (${label}).`);
+            }
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            playSfx(id === 'modal-abort' ? 'alert' : 'click');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            if (!modal || modal.classList.contains('hidden')) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            playSfx('click');
+        }
+
+        /* -------------------------------------------------------------------
+           04. NAVIGATION CATEGORY FILTERS
+           ------------------------------------------------------------------- */
+        function initNavFilters() {
+            const tabs = document.querySelectorAll('.nav-tab');
+            const sections = document.querySelectorAll('.showcase-section');
+            if (!tabs.length) return;
+
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const filter = tab.getAttribute('data-filter') || 'all';
+                    playSfx('click');
+
+                    tabs.forEach(t => {
+                        t.className = 'nav-tab px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-transparent text-steel-400 hover:text-steel-100 transition whitespace-nowrap';
+                    });
+                    tab.className = 'nav-tab active px-3 py-1.5 font-mono text-[11px] uppercase tracking-widest border-b-2 border-cta text-steel-100 bg-obsidian-800 transition whitespace-nowrap';
+
+                    sections.forEach(sec => {
+                        const cat = sec.getAttribute('data-section');
+                        const show = filter === 'all' || cat === filter;
+                        sec.classList.toggle('hidden', !show);
+                    });
+
+                    // Recalculate canvas dimensions when switching back from hidden sections
+                    requestAnimationFrame(() => {
+                        resizeRadar();
+                        resizeTelemetryChart();
+                    });
+                });
+            });
+        }
+
+        /* -------------------------------------------------------------------
+           05. HOLD-TO-CONFIRM & DIFFICULTY PRESETS
+           ------------------------------------------------------------------- */
+        function initHoldButton() {
+            const btn = document.getElementById('hold-btn');
+            const prog = document.getElementById('hold-progress');
+            const label = document.getElementById('hold-label');
+            const pctEl = document.getElementById('hold-pct');
+            if (!btn) return;
+
+            let holding = false;
+            let startTime = 0;
+            let rafId = null;
+            let completed = false;
+            const duration = 1400;
+
+            const reset = () => {
+                holding = false;
+                if (rafId) cancelAnimationFrame(rafId);
+                rafId = null;
+                if (!completed) {
+                    prog.style.width = '0%';
+                    pctEl.textContent = '0%';
+                    label.textContent = 'HOLD [1.4s] TO SCUTTLE';
+                }
+            };
+
+            const tick = (now) => {
+                if (!holding) return;
+                const pct = Math.min(100, ((now - startTime) / duration) * 100);
+                prog.style.width = pct + '%';
+                pctEl.textContent = Math.floor(pct) + '%';
+
+                if (pct >= 100) {
+                    completed = true;
+                    holding = false;
+                    label.textContent = 'SCUTTLE CONFIRMED';
+                    triggerActionToast('red', 'SCUTTLE ARMED', 'Self-destruct protocol engaged.');
+                    setTimeout(() => {
+                        completed = false;
+                        reset();
+                    }, 1800);
+                    return;
+                }
+                rafId = requestAnimationFrame(tick);
+            };
+
+            const startHold = (e) => {
+                if (e.type === 'touchstart') e.preventDefault();
+                if (completed || holding) return;
+                holding = true;
+                startTime = performance.now();
+                playSfx('click');
+                rafId = requestAnimationFrame(tick);
+            };
+
+            btn.addEventListener('mousedown', startHold);
+            btn.addEventListener('touchstart', startHold, { passive: false });
+            window.addEventListener('mouseup', reset);
+            btn.addEventListener('mouseleave', reset);
+            btn.addEventListener('touchend', reset);
+            btn.addEventListener('touchcancel', reset);
+        }
+
+        function initDifficultyButtons() {
+            const buttons = document.querySelectorAll('.diff-btn');
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playSfx('click');
+                    state.difficulty = btn.getAttribute('data-diff');
+                    document.getElementById('modal-diff').textContent = state.difficulty;
+                    buttons.forEach(b => {
+                        b.className = 'diff-btn font-mono text-[10px] uppercase tracking-wider text-steel-400 hover:text-steel-100 transition';
+                    });
+                    btn.className = 'diff-btn font-mono text-[10px] uppercase tracking-wider bg-cta text-obsidian-950 font-bold transition';
+                });
+            });
+        }
+
+        /* -------------------------------------------------------------------
+           06. HUD VITALS, WEAPON RIG & COMPASS
+           ------------------------------------------------------------------- */
+        function updateVitalsUI() {
+            const shieldBar = document.getElementById('bar-shield');
+            const shieldVal = document.getElementById('val-shield');
+            const hpBar = document.getElementById('bar-hp');
+            const hpVal = document.getElementById('val-hp');
+            const hpLabel = document.getElementById('label-hp');
+            const boostBar = document.getElementById('bar-boost');
+            const boostVal = document.getElementById('val-boost');
+            const tag = document.getElementById('hull-status-tag');
+
+            shieldBar.style.width = state.shield + '%';
+            shieldVal.textContent = `${state.shield} / 100`;
+            hpBar.style.width = state.hp + '%';
+            hpVal.textContent = `${state.hp} / 100`;
+            boostBar.style.width = state.boost + '%';
+            boostVal.textContent = `${state.boost}%`;
+
+            if (state.hp <= 30) {
+                hpBar.className = 'h-full bg-sem-red transition-all duration-300 anim-critical';
+                hpLabel.className = 'text-steel-200 uppercase tracking-wider flex items-center gap-1.5';
+                hpLabel.innerHTML = '<span class="w-1.5 h-1.5 bg-sem-red anim-critical"></span>HULL INTEGRITY';
+                tag.className = 'font-mono text-[10px] px-2 py-0.5 bg-obsidian-900 border border-steel-700 border-l-2 border-l-sem-red text-steel-100 uppercase anim-critical';
+                tag.textContent = 'CRITICAL';
+            } else if (state.hp <= 60) {
+                hpBar.className = 'h-full bg-sem-yellow transition-all duration-300';
+                hpLabel.className = 'text-steel-200 uppercase tracking-wider flex items-center gap-1.5';
+                hpLabel.innerHTML = '<span class="w-1.5 h-1.5 bg-sem-yellow"></span>HULL INTEGRITY';
+                tag.className = 'font-mono text-[10px] px-2 py-0.5 bg-obsidian-900 border border-steel-700 border-l-2 border-l-sem-yellow text-steel-200 uppercase';
+                tag.textContent = 'DAMAGED';
+            } else {
+                hpBar.className = 'h-full bg-sem-green transition-all duration-300';
+                hpLabel.className = 'text-steel-200 uppercase tracking-wider flex items-center gap-1.5';
+                hpLabel.innerHTML = '<span class="w-1.5 h-1.5 bg-sem-green"></span>HULL INTEGRITY';
+                tag.className = 'font-mono text-[10px] px-2 py-0.5 bg-obsidian-900 border border-steel-700 border-l-2 border-l-sem-green text-steel-200 uppercase';
+                tag.textContent = 'NOMINAL';
+            }
+        }
+
+        function simulateDamage(amount) {
+            playSfx('alert');
+            let remaining = amount;
+            if (state.shield > 0) {
+                const absorbed = Math.min(state.shield, remaining);
+                state.shield -= absorbed;
+                remaining -= absorbed;
+            }
+            if (remaining > 0) {
+                state.hp = Math.max(0, state.hp - remaining);
+            }
+            updateVitalsUI();
+            if (state.hp <= 30) pushToast('red', 'HULL CRITICAL', 'Structural integrity below 30%.');
+        }
+
+        function simulateRepair() {
+            state.hp = Math.min(100, state.hp + 30);
+            state.boost = Math.min(100, state.boost + 18);
+            playSfx('ok');
+            updateVitalsUI();
+        }
+
+        function simulateRecharge() {
+            state.shield = 100;
+            playSfx('ok');
+            updateVitalsUI();
+        }
+
+        function renderAmmoUI() {
+            document.getElementById('ammo-mag').textContent = String(state.ammoMag).padStart(2, '0');
+            document.getElementById('ammo-reserve').textContent = state.ammoReserve;
+            const pips = document.getElementById('ammo-pips');
+            let html = '';
+            for (let i = 0; i < state.ammoMax; i++) {
+                const filled = i < state.ammoMag;
+                const color = !filled
+                    ? 'bg-obsidian-950 border border-steel-700/70'
+                    : state.ammoMag <= 6
+                        ? 'bg-sem-red'
+                        : 'bg-steel-200';
+                html += `<div class="h-3 ${color} transition-colors"></div>`;
+            }
+            pips.innerHTML = html;
+        }
+
+        function fireWeapon() {
+            if (state.reloading) return;
+            if (state.ammoMag <= 0) {
+                playSfx('alert');
+                pushToast('yellow', 'MAG EMPTY', 'Press [R] to chamber a fresh battery.');
+                return;
+            }
+            const burst = state.fireModes[state.fireModeIdx] === 'BURST' ? 3 : 1;
+            state.ammoMag = Math.max(0, state.ammoMag - burst);
+            playSfx('fire');
+            renderAmmoUI();
+        }
+
+        function reloadWeapon() {
+            if (state.reloading || state.ammoMag === state.ammoMax) return;
+            if (state.ammoReserve <= 0) {
+                state.ammoReserve = 120;
+            }
+            state.reloading = true;
+            const btn = document.getElementById('reload-btn');
+            btn.textContent = 'RELOADING...';
+            playSfx('reload');
+            setTimeout(() => {
+                const need = state.ammoMax - state.ammoMag;
+                const load = Math.min(need, state.ammoReserve);
+                state.ammoMag += load;
+                state.ammoReserve -= load;
+                state.reloading = false;
+                btn.textContent = 'RELOAD [R]';
+                renderAmmoUI();
+            }, 650);
+        }
+
+        function cycleFireMode() {
+            state.fireModeIdx = (state.fireModeIdx + 1) % state.fireModes.length;
+            document.getElementById('firemode-btn').textContent = `MODE: ${state.fireModes[state.fireModeIdx]}`;
+            playSfx('click');
+        }
+
+        function initCompass() {
+            const tape = document.getElementById('compass-tape');
+            const marks = ['N', '015', '030', 'NE', '060', '075', 'E', '105', '120', 'SE', '150', '165', 'S', '195', '210', 'SW', '240', '255', 'W', '285', '300', 'NW', '330', '345'];
+            const repeated = [...marks, ...marks, ...marks];
+            tape.innerHTML = repeated.map((m, i) => {
+                const isCardinal = isNaN(m);
+                const pip = (i % 24 === 3) ? '<span class="w-1.5 h-1.5 bg-cta block mx-auto mb-0.5"></span>'
+                    : (i % 24 === 6) ? '<span class="w-1.5 h-1.5 bg-sem-red block mx-auto mb-0.5"></span>'
+                    : (i % 24 === 21) ? '<span class="w-1.5 h-1.5 bg-sem-cyan block mx-auto mb-0.5"></span>'
+                    : '<span class="w-[1px] h-1.5 bg-steel-600 block mx-auto mb-0.5"></span>';
+                return `<div class="w-12 text-center shrink-0 flex flex-col items-center justify-center">
+                    ${pip}
+                    <span class="${isCardinal ? 'text-steel-100 font-bold' : 'text-steel-500 text-[10px]'}">${m}</span>
+                </div>`;
+            }).join('');
+        }
+
+        /* -------------------------------------------------------------------
+           07. LOADOUT & INVENTORY INSPECTOR
+           ------------------------------------------------------------------- */
+        const inventoryItems = [
+            {
+                id: 'w1', slot: 'PRIMARY', name: 'MK-IV RAIL CARBINE', rarity: 'MIL-SPEC', type: 'BALLISTIC',
+                accent: 'cta', equipped: true, weight: '4.2 kg', power: '18 W',
+                desc: 'Electromagnetically accelerated carbine tuned for armor penetration across medium range corridors.',
+                stats: [
+                    { label: 'DAMAGE', val: 78, delta: '+6%', pos: true },
+                    { label: 'VELOCITY', val: 92, delta: '+14%', pos: true },
+                    { label: 'THERMAL LOAD', val: 48, delta: '-4%', pos: false }
+                ]
+            },
+            {
+                id: 'w2', slot: 'OPTIC', name: 'LYNX LIDAR VISOR', rarity: 'PROTOTYPE', type: 'SENSOR',
+                accent: 'sem-cyan', equipped: true, weight: '0.8 kg', power: '12 W',
+                desc: 'Active pulse overlay capable of tagging hostiles through smoke and thin composite bulkheads.',
+                stats: [
+                    { label: 'RANGE', val: 84, delta: '+22m', pos: true },
+                    { label: 'CONTRAST', val: 74, delta: '+8%', pos: true },
+                    { label: 'DRAW RATE', val: 56, delta: '+3 W', pos: false }
+                ]
+            },
+            {
+                id: 'w3', slot: 'CHASSIS', name: 'TITAN WEAVE MK2', rarity: 'STANDARD', type: 'ARMOR',
+                accent: 'sem-green', equipped: true, weight: '7.6 kg', power: '6 W',
+                desc: 'Layered ceramic-steel plate carrier balancing kinetic deflection against thruster agility.',
+                stats: [
+                    { label: 'ARMOR RATING', val: 82, delta: '+12%', pos: true },
+                    { label: 'MOBILITY', val: 65, delta: '-5%', pos: false },
+                    { label: 'REPAIR SPEED', val: 70, delta: '+10%', pos: true }
+                ]
+            },
+            {
+                id: 'w4', slot: 'REACTOR', name: 'SOLAR COIL CELL', rarity: 'EXPERIMENTAL', type: 'POWER',
+                accent: 'sem-yellow', equipped: false, weight: '2.9 kg', power: '+42 W',
+                desc: 'High-discharge capacitor bank extending boost duration at the expense of elevated heat output.',
+                stats: [
+                    { label: 'OUTPUT', val: 95, delta: '+28%', pos: true },
+                    { label: 'STABILITY', val: 42, delta: '-18%', pos: false },
+                    { label: 'CAPACITY', val: 88, delta: '+16%', pos: true }
+                ]
+            },
+            {
+                id: 'w5', slot: 'ORDNANCE', name: 'THERMITE BREACH', rarity: 'RESTRICTED', type: 'UTILITY',
+                accent: 'sem-red', equipped: false, weight: '1.4 kg', power: '0 W',
+                desc: 'Shaped magnesium-oxide strip engineered to melt reinforced bulkhead locks within 4.5 seconds.',
+                stats: [
+                    { label: 'PENETRATION', val: 96, delta: 'MAX', pos: true },
+                    { label: 'BLAST RADIUS', val: 38, delta: '2.4m', pos: true },
+                    { label: 'CARRY COUNT', val: 50, delta: '2/4', pos: false }
+                ]
+            },
+            {
+                id: 'w6', slot: 'MEDKIT', name: 'BIO-GEL INJECTOR', rarity: 'STANDARD', type: 'SUPPORT',
+                accent: 'sem-green', equipped: true, weight: '1.5 kg', power: '4 W',
+                desc: 'Rapid coagulant auto-injector restoring damaged hull lining and stabilizing operator vitals.',
+                stats: [
+                    { label: 'RECOVERY', val: 68, delta: '+35 HP', pos: true },
+                    { label: 'CYCLE TIME', val: 80, delta: '1.2s', pos: true },
+                    { label: 'CHARGES', val: 75, delta: '3/4', pos: true }
+                ]
+            }
+        ];
+
+        function accentMap(key) {
+            const map = {
+                'cta':        { left: 'border-l-cta',        bg: 'bg-cta' },
+                'sem-cyan':   { left: 'border-l-sem-cyan',   bg: 'bg-sem-cyan' },
+                'sem-green':  { left: 'border-l-sem-green',  bg: 'bg-sem-green' },
+                'sem-yellow': { left: 'border-l-sem-yellow', bg: 'bg-sem-yellow' },
+                'sem-red':    { left: 'border-l-sem-red',    bg: 'bg-sem-red' }
+            };
+            return map[key] || map['cta'];
+        }
+
+        function renderInventory() {
+            const grid = document.getElementById('inventory-grid');
+            if (!grid) return;
+
+            let html = inventoryItems.map(item => {
+                const c = accentMap(item.accent);
+                const selected = item.id === state.selectedItemId;
+                return `
+                    <button type="button" onclick="selectInventoryItem('${item.id}')" class="text-left p-3 bg-obsidian-900 border ${selected ? 'border-steel-400 bg-obsidian-800' : 'border-steel-700 hover:border-steel-500'} border-l-2 ${c.left} relative flex flex-col justify-between min-h-[112px] transition group">
+                        <div class="flex items-start justify-between gap-2 w-full">
+                            <span class="font-mono text-[9px] text-steel-500 uppercase tracking-widest">${item.slot}</span>
+                            ${item.equipped ? `<span class="w-1.5 h-1.5 ${c.bg}" title="Equipped"></span>` : ''}
+                        </div>
+                        <div class="mt-3">
+                            <div class="font-display font-bold text-xs uppercase tracking-wider text-steel-100 truncate">${item.name}</div>
+                            <div class="font-mono text-[9px] text-steel-400 uppercase mt-0.5">${item.rarity}</div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            for (let i = 0; i < 3; i++) {
+                html += `
+                    <div class="p-3 bg-obsidian-950/60 border border-dashed border-steel-700/80 min-h-[112px] flex flex-col items-center justify-center text-steel-600">
+                        <span class="font-mono text-lg leading-none">+</span>
+                        <span class="font-mono text-[9px] uppercase tracking-widest mt-1">EMPTY</span>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = html;
+            renderInspector();
+        }
+
+        function renderInspector() {
+            const item = inventoryItems.find(x => x.id === state.selectedItemId);
+            const panel = document.getElementById('item-inspector');
+            if (!item || !panel) return;
+            const c = accentMap(item.accent);
+
+            panel.className = `lg:col-span-5 bg-obsidian-850 border border-steel-700 border-l-2 ${c.left} p-5 flex flex-col justify-between gap-4 relative`;
+
+            const statsHtml = item.stats.map(s => `
+                <div class="space-y-1">
+                    <div class="flex justify-between font-mono text-[10px]">
+                        <span class="text-steel-400 uppercase tracking-wider">${s.label}</span>
+                        <span class="tnum"><span class="text-steel-100 font-semibold">${s.val}</span> <span class="${s.pos ? 'text-steel-300' : 'text-steel-500'} ml-1">${s.delta}</span></span>
+                    </div>
+                    <div class="h-1.5 bg-obsidian-950 border border-steel-700 overflow-hidden">
+                        <div class="h-full ${c.bg}" style="width:${s.val}%"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            panel.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex items-start justify-between gap-3 border-b border-steel-700 pb-3">
+                        <div>
+                            <div class="font-mono text-[10px] text-steel-400 uppercase tracking-[0.18em]">${item.rarity} // ${item.type}</div>
+                            <h3 class="font-display font-bold text-2xl uppercase tracking-wider text-steel-100 mt-0.5">${item.name}</h3>
+                        </div>
+                        <span class="font-mono text-[10px] px-2 py-0.5 bg-obsidian-900 border border-steel-700 ${item.equipped ? 'border-l-2 border-l-sem-green text-steel-100' : 'text-steel-500'} uppercase shrink-0">
+                            ${item.equipped ? 'EQUIPPED' : 'STOWED'}
+                        </span>
+                    </div>
+
+                    <p class="text-xs text-steel-300 leading-relaxed">${item.desc}</p>
+
+                    <div class="space-y-2.5">${statsHtml}</div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-2 font-mono text-[11px]">
+                        <div class="bg-obsidian-950 border border-steel-700 px-3 py-2 flex justify-between">
+                            <span class="text-steel-500">MASS</span>
+                            <span class="text-steel-100 tnum">${item.weight}</span>
+                        </div>
+                        <div class="bg-obsidian-950 border border-steel-700 px-3 py-2 flex justify-between">
+                            <span class="text-steel-500">DRAW</span>
+                            <span class="text-steel-100 tnum">${item.power}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" onclick="toggleEquipItem('${item.id}')" class="btn-sheen py-2.5 bg-cta hover:bg-cta-hover text-obsidian-950 font-display font-bold text-xs tracking-[0.14em] uppercase transition">
+                        ${item.equipped ? 'UNEQUIP [E]' : 'EQUIP [E]'}
+                    </button>
+                    <button type="button" onclick="playSfx('click'); pushToast('yellow', 'INSPECT', 'Marked ${item.name} for maintenance bench.')" class="py-2.5 bg-obsidian-900 hover:bg-obsidian-750 border border-steel-600 text-steel-200 font-mono text-[11px] uppercase tracking-wider transition">
+                        BENCH [M]
+                    </button>
+                </div>
+            `;
+        }
+
+        function selectInventoryItem(id) {
+            state.selectedItemId = id;
+            playSfx('click');
+            renderInventory();
+        }
+
+        function toggleEquipItem(id) {
+            const item = inventoryItems.find(x => x.id === id);
+            if (!item) return;
+            item.equipped = !item.equipped;
+            triggerActionToast(item.equipped ? 'green' : 'neutral', item.equipped ? 'MODULE EQUIPPED' : 'MODULE STOWED', `${item.name} (${item.slot})`);
+            renderInventory();
+        }
+
+        /* -------------------------------------------------------------------
+           08. RECTANGULAR CANVAS SECTOR RADAR
+           ------------------------------------------------------------------- */
+        const radarCanvas = document.getElementById('radar-canvas');
+        const radarCtx = radarCanvas ? radarCanvas.getContext('2d') : null;
+        let radarAngle = 0;
+
+        function resizeRadar() {
+            const wrap = document.getElementById('radar-container');
+            if (!wrap || !radarCanvas || !radarCtx) return;
+            const w = Math.floor(wrap.clientWidth);
+            if (w <= 0) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            radarCanvas.width = w * dpr;
+            radarCanvas.height = w * dpr;
+            radarCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function drawRadarFrame() {
+            if (radarCanvas && radarCtx && radarCanvas.width > 0) {
+                const isDM = state.theme === 'dark-matter';
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const size = radarCanvas.width / dpr;
+                const step = size / 6;
+
+                radarCtx.clearRect(0, 0, size, size);
+
+                // Strict rectangular sector grid
+                radarCtx.strokeStyle = isDM ? 'rgba(255, 255, 255, 0.08)' : 'rgba(49, 58, 72, 0.42)';
+                radarCtx.lineWidth = 1;
+                for (let i = 1; i < 6; i++) {
+                    const pos = Math.round(i * step) + 0.5;
+                    radarCtx.beginPath();
+                    radarCtx.moveTo(pos, 0);
+                    radarCtx.lineTo(pos, size);
+                    radarCtx.moveTo(0, pos);
+                    radarCtx.lineTo(size, pos);
+                    radarCtx.stroke();
+                }
+
+                // Inner rectangular perimeter frame
+                radarCtx.strokeStyle = isDM ? 'rgba(255, 255, 255, 0.16)' : 'rgba(74, 85, 104, 0.55)';
+                radarCtx.strokeRect(step + 0.5, step + 0.5, size - step * 2, size - step * 2);
+
+                // Linear horizontal scan sweep bar
+                const sweepY = (radarAngle / (Math.PI * 2)) * size;
+                radarCtx.fillStyle = isDM ? 'rgba(230, 230, 230, 0.08)' : 'rgba(0, 229, 255, 0.12)';
+                radarCtx.fillRect(0, sweepY - 18, size, 18);
+                radarCtx.fillStyle = isDM ? 'rgba(230, 230, 230, 0.65)' : 'rgba(0, 229, 255, 0.78)';
+                radarCtx.fillRect(0, sweepY, size, 1.5);
+
+                // Player center marker (square)
+                const cx = size / 2;
+                const cy = size / 2;
+                radarCtx.fillStyle = isDM ? '#f0f0f0' : '#e8edf2';
+                radarCtx.fillRect(cx - 2.5, cy - 2.5, 5, 5);
+
+                // Ally marker
+                radarCtx.fillStyle = isDM ? '#9a9a9a' : '#00e676';
+                radarCtx.fillRect(size * 0.28 - 3, size * 0.64 - 3, 6, 6);
+
+                // Objective marker
+                radarCtx.fillStyle = isDM ? '#e6e6e6' : '#ff5e00';
+                radarCtx.fillRect(size * 0.72 - 3.5, size * 0.24 - 3.5, 7, 7);
+
+                // Hostile markers (highlight on sweep pass)
+                const hostiles = [
+                    { x: size * 0.76, y: size * 0.68 },
+                    { x: size * 0.24, y: size * 0.30 }
+                ];
+                hostiles.forEach(h => {
+                    const dist = (sweepY - h.y + size) % size;
+                    const alpha = dist < 44 ? 1 : 0.48;
+                    radarCtx.fillStyle = isDM
+                        ? `rgba(196, 43, 55, ${alpha})`
+                        : `rgba(255, 42, 60, ${alpha})`;
+                    radarCtx.fillRect(h.x - 3, h.y - 3, 6, 6);
+                });
+
+                radarAngle = (radarAngle + 0.032) % (Math.PI * 2);
+            }
+            requestAnimationFrame(drawRadarFrame);
+        }
+
+        /* -------------------------------------------------------------------
+           09. CHARTS (Stepped Telemetry Line + Sector Load Bars)
+           ------------------------------------------------------------------- */
+        const chartDatasets = {
+            power: {
+                unit: 'MW', color: '#ff5e00', peak: '842 MW', avg: '618 MW', maxVal: 1000,
+                data: [420, 480, 450, 560, 620, 590, 710, 842, 760, 690, 640, 730, 680, 750, 795, 740]
+            },
+            dps: {
+                unit: 'DPS', color: '#00e5ff', peak: '1,420', avg: '980', maxVal: 1600,
+                data: [640, 890, 1120, 960, 780, 1290, 1420, 1180, 940, 1060, 820, 1150, 1020, 890, 1210, 1090]
+            },
+            ping: {
+                unit: 'ms', color: '#ffd600', peak: '64 ms', avg: '26 ms', maxVal: 80,
+                data: [19, 21, 20, 24, 38, 64, 32, 22, 18, 20, 25, 29, 22, 19, 21, 18]
+            }
+        };
+        let activeChartMode = 'power';
+        let chartHoverIdx = -1;
+
+        function resizeTelemetryChart() {
+            const wrap = document.getElementById('telemetry-chart-wrap');
+            const canvas = document.getElementById('telemetry-chart');
+            if (!wrap || !canvas) return;
+            const w = Math.floor(wrap.clientWidth);
+            const h = Math.floor(wrap.clientHeight);
+            if (w <= 0 || h <= 0) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = w * dpr;
+            canvas.height = h * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            drawTelemetryChart();
+        }
+
+        function drawTelemetryChart() {
+            const canvas = document.getElementById('telemetry-chart');
+            if (!canvas || canvas.width <= 0) return;
+            const isDM = state.theme === 'dark-matter';
+            const ctx = canvas.getContext('2d');
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = canvas.width / dpr;
+            const h = canvas.height / dpr;
+            const padX = 14;
+            const padY = 18;
+            const ds = chartDatasets[activeChartMode];
+            const values = ds.data;
+            const strokeColor = isDM
+                ? (activeChartMode === 'power' ? '#e6e6e6' : activeChartMode === 'dps' ? '#a6a6a6' : '#737373')
+                : ds.color;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Subtle horizontal gridlines
+            ctx.strokeStyle = isDM ? 'rgba(255, 255, 255, 0.08)' : 'rgba(49, 58, 72, 0.45)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = Math.round(padY + ((h - padY * 2) * i) / 4) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            const stepX = (w - padX * 2) / (values.length - 1);
+            const pts = values.map((v, i) => ({
+                x: padX + i * stepX,
+                y: padY + (1 - v / ds.maxVal) * (h - padY * 2),
+                v
+            }));
+
+            // Stepped fill area
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, h - padY);
+            pts.forEach((p, idx) => {
+                if (idx > 0) ctx.lineTo(p.x, pts[idx - 1].y);
+                ctx.lineTo(p.x, p.y);
+            });
+            ctx.lineTo(pts[pts.length - 1].x, h - padY);
+            ctx.closePath();
+            ctx.fillStyle = isDM ? 'rgba(255, 255, 255, 0.025)' : 'rgba(255, 255, 255, 0.035)';
+            ctx.fill();
+
+            // Crisp stepped line
+            ctx.beginPath();
+            pts.forEach((p, idx) => {
+                if (idx === 0) ctx.moveTo(p.x, p.y);
+                else {
+                    ctx.lineTo(p.x, pts[idx - 1].y);
+                    ctx.lineTo(p.x, p.y);
+                }
+            });
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = 1.75;
+            ctx.stroke();
+
+            // Rectangular nodes
+            pts.forEach((p, idx) => {
+                const isHover = idx === chartHoverIdx;
+                ctx.fillStyle = isHover ? '#ffffff' : strokeColor;
+                const s = isHover ? 6 : 3;
+                ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+            });
+
+            // Hover crosshair
+            if (chartHoverIdx >= 0 && pts[chartHoverIdx]) {
+                const p = pts[chartHoverIdx];
+                ctx.strokeStyle = 'rgba(232, 237, 242, 0.35)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(Math.round(p.x) + 0.5, 0);
+                ctx.lineTo(Math.round(p.x) + 0.5, h);
+                ctx.stroke();
+            }
+        }
+
+        function updateChartReadout() {
+            const ds = chartDatasets[activeChartMode];
+            const hoverStr = chartHoverIdx >= 0 ? `${ds.data[chartHoverIdx]} ${ds.unit}` : '--';
+            document.getElementById('chart-readout').innerHTML = `
+                PEAK: <span class="font-bold">${ds.peak}</span>
+                <span class="text-steel-600 mx-1.5">|</span>
+                AVG: ${ds.avg}
+                <span class="text-steel-600 mx-1.5">|</span>
+                CURSOR: <span id="chart-hover-val" class="text-cta">${hoverStr}</span>
+            `;
+        }
+
+        function initChartControls() {
+            document.querySelectorAll('.chart-mode-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playSfx('click');
+                    activeChartMode = btn.getAttribute('data-chart');
+                    document.querySelectorAll('.chart-mode-btn').forEach(b => {
+                        b.className = 'chart-mode-btn px-2.5 py-1 font-mono text-[10px] uppercase text-steel-400 hover:text-steel-100 transition';
+                    });
+                    btn.className = 'chart-mode-btn px-2.5 py-1 font-mono text-[10px] uppercase bg-cta text-obsidian-950 font-bold transition';
+                    updateChartReadout();
+                    drawTelemetryChart();
+                });
+            });
+
+            const canvas = document.getElementById('telemetry-chart');
+            if (!canvas) return;
+
+            const scrubAtClientX = (clientX) => {
+                const rect = canvas.getBoundingClientRect();
+                const relX = clientX - rect.left - 14;
+                const len = chartDatasets[activeChartMode].data.length;
+                const idx = Math.max(0, Math.min(len - 1, Math.round((relX / Math.max(1, rect.width - 28)) * (len - 1))));
+                if (idx !== chartHoverIdx) {
+                    chartHoverIdx = idx;
+                    updateChartReadout();
+                    drawTelemetryChart();
+                }
+            };
+
+            canvas.addEventListener('mousemove', (e) => scrubAtClientX(e.clientX));
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches[0]) scrubAtClientX(e.touches[0].clientX);
+            }, { passive: true });
+            canvas.addEventListener('touchmove', (e) => {
+                if (e.touches[0]) scrubAtClientX(e.touches[0].clientX);
+            }, { passive: true });
+            canvas.addEventListener('mouseleave', () => {
+                chartHoverIdx = -1;
+                updateChartReadout();
+                drawTelemetryChart();
+            });
+        }
+
+        function renderSectorBarChart() {
+            const container = document.getElementById('sector-bar-chart');
+            if (!container) return;
+            const sectors = [
+                { id: 'S1', pct: 46 },
+                { id: 'S2', pct: 68 },
+                { id: 'S3', pct: 92, peak: true },
+                { id: 'S4', pct: 54 },
+                { id: 'S5', pct: 38 },
+                { id: 'S6', pct: 74 }
+            ];
+            container.innerHTML = sectors.map(s => `
+                <div class="flex flex-col items-center justify-end h-full gap-1.5 group">
+                    <span class="font-mono text-[9px] text-steel-400 tnum">${s.pct}</span>
+                    <div class="w-full ${s.peak ? 'bg-cta' : 'bg-steel-600 group-hover:bg-steel-400'} transition-colors" style="height: ${Math.max(12, s.pct * 0.85)}%"></div>
+                    <span class="font-mono text-[9px] ${s.peak ? 'text-steel-100 font-bold' : 'text-steel-500'}">${s.id}</span>
+                </div>
+            `).join('');
+        }
+
+        /* -------------------------------------------------------------------
+           10. SIMPLE PROGRESS BARS DEMO & COMMS
+           ------------------------------------------------------------------- */
+        let pbUplink = 68;
+        let pbStep = 3;
+        let pbZone = 42;
+        function simulateProgressStep() {
+            playSfx('click');
+            pbUplink = pbUplink >= 100 ? 18 : Math.min(100, pbUplink + 16);
+            pbStep = pbStep >= 5 ? 1 : pbStep + 1;
+            pbZone = pbZone >= 100 ? 20 : Math.min(100, pbZone + 22);
+
+            document.getElementById('pb-uplink-fill').style.width = pbUplink + '%';
+            document.getElementById('pb-uplink-label').textContent = pbUplink + '%';
+
+            document.getElementById('pb-step-label').textContent = `${pbStep} / 5 COMPLETE`;
+            const stepGrid = document.getElementById('pb-step-grid');
+            let cells = '';
+            for (let i = 0; i < 5; i++) {
+                cells += i < pbStep
+                    ? '<div class="bg-sem-green"></div>'
+                    : '<div class="bg-obsidian-950 border border-steel-700"></div>';
+            }
+            stepGrid.innerHTML = cells;
+
+            document.getElementById('pb-zone-fill').style.width = pbZone + '%';
+            document.getElementById('pb-zone-label').textContent = pbZone + '%';
+        }
+
+        function replyComms(choice) {
+            state.commsSeq += 1;
+            document.getElementById('comms-seq').textContent = `MSG #0${state.commsSeq}`;
+            const textEl = document.getElementById('comms-text');
+            if (choice === 1) {
+                textEl.textContent = '“Copy. Relay terminal B2 is directly past the coolant trench. Ping lidar if the blast shutter drops.”';
+                triggerActionToast('orange', 'ORDER LOGGED', 'Waypoint B2 synced to compass tape.');
+            } else {
+                textEl.textContent = '“Transmitting thermal overlay now — two sentry signatures flanking the east gantry, one power node exposed.”';
+                triggerActionToast('cyan', 'INTEL RECEIVED', 'Thermal signatures loaded onto sector grid.');
+            }
+        }
+
+        /* -------------------------------------------------------------------
+           11. SQUAD UNIT CARDS & COMMAND BAR
+           ------------------------------------------------------------------- */
+        const squadUnits = [
+            {
+                id: 'u1', callsign: 'VANGUARD-01', role: 'BREACHER', status: 'ONLINE',
+                edge: 'border-l-cta', pip: 'bg-sem-green', hp: 86, shield: 100, ammo: '24/120', kills: 14,
+                glyph: '<rect x="6" y="6" width="12" height="12"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'
+            },
+            {
+                id: 'u2', callsign: 'RECON-04', role: 'SCOUT DRONE', status: 'SCANNING',
+                edge: 'border-l-sem-cyan', pip: 'bg-sem-cyan', hp: 100, shield: 65, ammo: '12/48', kills: 7,
+                glyph: '<rect x="4" y="8" width="16" height="8"/><rect x="10" y="10" width="4" height="4" stroke="#00e5ff"/>'
+            },
+            {
+                id: 'u3', callsign: 'ENG-07', role: 'SUPPORT RIG', status: 'DEGRADED',
+                edge: 'border-l-sem-yellow', pip: 'bg-sem-yellow', hp: 48, shield: 20, ammo: '36/90', kills: 5,
+                glyph: '<rect x="5" y="5" width="14" height="14"/><path d="M9 12h6M12 9v6"/>'
+            },
+            {
+                id: 'u4', callsign: 'TITAN-09', role: 'HEAVY MECH', status: 'CRITICAL',
+                edge: 'border-l-sem-red', pip: 'bg-sem-red', hp: 18, shield: 0, ammo: '04/12', kills: 21,
+                glyph: '<rect x="3" y="5" width="18" height="14"/><path d="M8 5v14M16 5v14M3 12h18"/>'
+            }
+        ];
+        let selectedUnitId = 'u1';
+
+        function renderUnits() {
+            const grid = document.getElementById('unit-cards-grid');
+            const cmdBar = document.getElementById('unit-command-bar');
+            if (!grid || !cmdBar) return;
+
+            grid.innerHTML = squadUnits.map(u => {
+                const isSel = u.id === selectedUnitId;
+                const hpBarColor = u.hp <= 30 ? 'bg-sem-red' : u.hp <= 60 ? 'bg-sem-yellow' : 'bg-sem-green';
+                return `
+                    <button type="button" onclick="selectUnit('${u.id}')" class="text-left bg-obsidian-850 border ${isSel ? 'border-steel-400 bg-obsidian-800' : 'border-steel-700 hover:border-steel-500'} border-l-2 ${isSel ? 'border-l-cta' : u.edge} p-4 flex flex-col gap-3.5 transition">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-9 h-9 bg-obsidian-950 border border-steel-700 flex items-center justify-center shrink-0">
+                                    <svg class="w-5 h-5 text-steel-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${u.glyph}</svg>
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="font-display font-bold text-sm uppercase tracking-wider text-steel-100 truncate">${u.callsign}</div>
+                                    <div class="font-mono text-[10px] text-steel-500 uppercase">${u.role}</div>
+                                </div>
+                            </div>
+                            <span class="font-mono text-[9px] text-steel-300 uppercase inline-flex items-center gap-1.5 shrink-0 pt-0.5">
+                                <span class="w-1.5 h-1.5 ${u.pip}"></span>${u.status}
+                            </span>
+                        </div>
+
+                        <div class="space-y-2 font-mono text-[10px]">
+                            <div>
+                                <div class="flex justify-between text-steel-400 mb-1"><span>SHIELD</span><span class="tnum text-steel-200">${u.shield}%</span></div>
+                                <div class="h-1 bg-obsidian-950"><div class="h-full bg-sem-cyan transition-all" style="width:${u.shield}%"></div></div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between text-steel-400 mb-1"><span>HULL</span><span class="tnum text-steel-200">${u.hp}%</span></div>
+                                <div class="h-1.5 bg-obsidian-950"><div class="h-full ${hpBarColor} transition-all" style="width:${u.hp}%"></div></div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-steel-700/70 flex items-center justify-between font-mono text-[10px] text-steel-400">
+                            <span>AMMO: <span class="text-steel-100 tnum">${u.ammo}</span></span>
+                            <span>ELIM: <span class="text-steel-100 tnum">${u.kills}</span></span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            const active = squadUnits.find(u => u.id === selectedUnitId);
+            cmdBar.innerHTML = `
+                <div class="flex items-center gap-3">
+                    <span class="w-2 h-2 bg-cta shrink-0"></span>
+                    <div class="font-mono text-xs">
+                        <span class="text-steel-500 uppercase mr-2">SELECTED:</span>
+                        <span class="text-steel-100 font-bold uppercase tracking-wider">${active.callsign}</span>
+                        <span class="text-steel-600 mx-2">//</span>
+                        <span class="text-steel-400 uppercase">${active.status}</span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="commandUnit('MOVE')" class="px-3.5 py-2 bg-cta hover:bg-cta-hover text-obsidian-950 font-mono text-[10px] font-bold uppercase tracking-wider transition">MOVE [M]</button>
+                    <button type="button" onclick="commandUnit('OVERWATCH')" class="px-3.5 py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-cyan text-steel-200 font-mono text-[10px] uppercase tracking-wider transition">OVERWATCH</button>
+                    <button type="button" onclick="commandUnit('REPAIR')" class="px-3.5 py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-green text-steel-200 font-mono text-[10px] uppercase tracking-wider transition">FIELD REPAIR</button>
+                    <button type="button" onclick="commandUnit('RETREAT')" class="px-3.5 py-2 bg-obsidian-900 hover:bg-obsidian-800 border border-steel-700 hover:border-steel-500 border-l-2 border-l-sem-yellow text-steel-200 font-mono text-[10px] uppercase tracking-wider transition">FALL BACK</button>
+                </div>
+            `;
+        }
+
+        function selectUnit(id) {
+            selectedUnitId = id;
+            playSfx('click');
+            renderUnits();
+        }
+
+        function commandUnit(order) {
+            const u = squadUnits.find(x => x.id === selectedUnitId);
+            if (!u) return;
+            if (order === 'REPAIR') {
+                u.hp = Math.min(100, u.hp + 25);
+                u.shield = Math.min(100, u.shield + 20);
+                u.status = u.hp > 60 ? 'ONLINE' : 'DEGRADED';
+                u.pip = u.hp > 60 ? 'bg-sem-green' : 'bg-sem-yellow';
+                triggerActionToast('green', 'REPAIR ORDER', `${u.callsign} hull patched to ${u.hp}%.`);
+            } else if (order === 'MOVE') {
+                u.status = 'MOVING';
+                triggerActionToast('orange', 'WAYPOINT ASSIGNED', `${u.callsign} advancing to marked grid.`);
+            } else if (order === 'OVERWATCH') {
+                u.status = 'OVERWATCH';
+                triggerActionToast('cyan', 'OVERWATCH ACTIVE', `${u.callsign} covering primary lane.`);
+            } else {
+                u.status = 'RETREATING';
+                triggerActionToast('yellow', 'FALL BACK', `${u.callsign} disengaging to rally point.`);
+            }
+            renderUnits();
+        }
+
+        /* -------------------------------------------------------------------
+           12. TELEMETRY CLOCK, COMPASS DRIFT, SHORTCUTS & INIT
+           ------------------------------------------------------------------- */
+        function startClockAndTelemetry() {
+            const clockEl = document.getElementById('header-clock');
+            const fpsEl = document.getElementById('header-fps');
+            const tape = document.getElementById('compass-tape');
+            const headingEl = document.getElementById('compass-heading');
+            let headingDeg = 42;
+            let frames = 0;
+            let lastFpsCheck = performance.now();
+
+            const updateClock = () => {
+                const now = new Date();
+                const hh = String(now.getHours()).padStart(2, '0');
+                const mm = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                const ds = Math.floor(now.getMilliseconds() / 100);
+                if (clockEl) clockEl.textContent = `${hh}:${mm}:${ss}.${ds}`;
+            };
+            updateClock();
+            setInterval(updateClock, 100);
+
+            const driftLoop = (now) => {
+                frames++;
+                if (now - lastFpsCheck >= 1000) {
+                    const fps = Math.min(144, Math.round((frames * 1000) / (now - lastFpsCheck)));
+                    if (fpsEl) fpsEl.textContent = `${fps} FPS`;
+                    frames = 0;
+                    lastFpsCheck = now;
+                }
+
+                headingDeg = (headingDeg + 0.03) % 360;
+                const degInt = Math.floor(headingDeg);
+                const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+                const cardinal = dirs[Math.round(degInt / 45) % 8];
+                if (headingEl) headingEl.textContent = `${String(degInt).padStart(3, '0')}° ${cardinal}`;
+
+                if (tape) {
+                    const offset = (headingDeg / 15) * 48;
+                    tape.style.transform = `translateX(${-offset}px)`;
+                }
+
+                requestAnimationFrame(driftLoop);
+            };
+            requestAnimationFrame(driftLoop);
+        }
+
+        function initKeyboardShortcuts() {
+            window.addEventListener('keydown', (e) => {
+                const tag = document.activeElement ? document.activeElement.tagName : '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+                if (e.key === 'Escape') {
+                    closeModal('modal-deploy');
+                    closeModal('modal-abort');
+                } else if (e.key === 'r' || e.key === 'R') {
+                    reloadWeapon();
+                } else if (e.key === 'e' || e.key === 'E') {
+                    toggleEquipItem(state.selectedItemId);
+                } else if (e.key === 'm' || e.key === 'M') {
+                    commandUnit('MOVE');
+                }
+            });
+        }
+
+        window.addEventListener('resize', () => {
+            resizeRadar();
+            resizeTelemetryChart();
+        });
+
+        window.onload = function () {
+            initSliders();
+            initNavFilters();
+            initHoldButton();
+            initDifficultyButtons();
+            initCompass();
+            renderAmmoUI();
+            updateVitalsUI();
+            renderInventory();
+            resizeRadar();
+            drawRadarFrame();
+            initChartControls();
+            resizeTelemetryChart();
+            renderSectorBarChart();
+            renderUnits();
+            initKeyboardShortcuts();
+            startClockAndTelemetry();
+        };
+    </script>
+</body>
+</html>
